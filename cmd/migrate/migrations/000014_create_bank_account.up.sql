@@ -23,7 +23,6 @@ CREATE TABLE IF NOT EXISTS bank_account (
 CREATE INDEX IF NOT EXISTS idx_bank_account_bank_id ON bank_account(bank_id);
 CREATE INDEX IF NOT EXISTS idx_bank_account_status ON bank_account(status);
 CREATE INDEX IF NOT EXISTS idx_bank_account_country_code ON bank_account(country_code);
-CREATE INDEX IF NOT EXISTS idx_bank_account_account_type ON bank_account(account_type);
 CREATE INDEX IF NOT EXISTS idx_bank_account_account_name ON bank_account(account_name);
 CREATE INDEX IF NOT EXISTS idx_bank_account_spam_score ON bank_account(spam_score);
 CREATE INDEX IF NOT EXISTS idx_bank_account_classification ON bank_account(classification);
@@ -33,5 +32,5 @@ CREATE INDEX IF NOT EXISTS idx_bank_account_created_at ON bank_account(created_a
 -- -- Composite indexes for common queries
 CREATE INDEX IF NOT EXISTS idx_bank_account_bank_country ON bank_account(bank_id, country_code);
 CREATE INDEX IF NOT EXISTS idx_bank_account_spam_classification ON bank_account(spam_score, classification) WHERE status = 1;
-CREATE INDEX IF NOT EXISTS idx_bank_account_search ON bank_account(bank_id, account_type, status);
+CREATE INDEX IF NOT EXISTS idx_bank_account_search ON bank_account(bank_id, status);
 CREATE INDEX IF NOT EXISTS idx_bank_account_verification ON bank_account(verified, status);
