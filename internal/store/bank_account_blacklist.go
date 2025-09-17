@@ -18,10 +18,16 @@ type BankAccountBlacklist struct {
 	Status        int       `json:"status"`
 }
 
+type BankAccountBlacklistResponse struct {
+	ID            uuid.UUID `json:"id"`
+	AccountNumber string    `json:"account_number"`
+	Status        int       `json:"status"`
+}
+
 type BankAccountBlacklistCreateRequest struct {
 	BankID        uuid.UUID  `json:"bank_id" binding:"required"`
 	CountryCode   string     `json:"country_code" binding:"required"`
-	AccountType   string     `json:"account_type" binding:"required"`
+	AccountType   int        `json:"account_type" binding:"required"`
 	AccountNumber string     `json:"account_number" binding:"required"`
 	UserID        uuid.UUID  `json:"user_id" binding:"required"`
 	Reason        *string    `json:"reason,omitempty"`
@@ -39,11 +45,11 @@ type BankAccountBlacklistStore struct {
 	db *sql.DB
 }
 
-func (s *BankAccountBlacklistStore) Create(ctx context.Context, req *BankAccountBlacklistCreateRequest) (*BankAccountBlacklist, error) {
+func (s *BankAccountBlacklistStore) Create(ctx context.Context, req *BankAccountBlacklistCreateRequest) (*BankAccountBlacklistResponse, error) {
 	query := `
 		INSERT INTO bank_blacklist (bank_id, country_code, account_type, account_number, user_id, reason, description, evidence, created_by)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-		RETURNING *
+		RETURNING id, account_number, status
 	`
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
@@ -51,8 +57,8 @@ func (s *BankAccountBlacklistStore) Create(ctx context.Context, req *BankAccount
 
 	row := s.db.QueryRowContext(ctx, query, req.BankID, req.CountryCode, req.AccountType, req.AccountNumber, req.UserID, req.Reason, req.Description, req.Evidence, req.CreatedBy)
 
-	var blacklist BankAccountBlacklist
-	err := row.Scan(&blacklist.ID, &blacklist.BankID, &blacklist.AccountNumber, &blacklist.Status)
+	var blacklist BankAccountBlacklistResponse
+	err := row.Scan(&blacklist.ID, &blacklist.AccountNumber, &blacklist.Status)
 	return &blacklist, err
 }
 

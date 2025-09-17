@@ -129,7 +129,9 @@ func (app *application) mount() http.Handler {
 			r.Delete("/banks/{id}", app.WithActionLog("deleteBank")(app.deleteBankHandler))
 
 			r.Route("/bank-account-blacklist", func(r chi.Router) {
-				r.Post("/accept-spam", app.WithActionLog("acceptSpamRequest")(app.acceptSpamRequestHandler))
+				r.Patch("/accept-spam", app.WithActionLog("acceptSpamRequest")(app.acceptSpamRequestHandler))
+				r.Patch("/reject-spam", app.WithActionLog("rejectSpamRequest")(app.rejectSpamRequestHandler))
+
 				r.Post("/create", app.WithActionLog("createAdminBankBlacklist")(app.createAdminBankBlacklistHandler))
 			})
 		})

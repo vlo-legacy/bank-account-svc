@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS bank_blacklist (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   bank_id UUID NOT NULL,
   country_code VARCHAR(5) NOT NULL,
-  account_type VARCHAR(50) NOT NULL DEFAULT 'personal',
+  account_type SMALLINT NOT NULL DEFAULT 0 CHECK (account_type IN (0, 1, 2)),
   account_number VARCHAR(50) NOT NULL,
   user_id UUID NOT NULL,
   reason TEXT,
@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS bank_blacklist (
 );
 
 COMMENT ON COLUMN bank_blacklist.status IS '-1: deleted, 0: pending, 1: accepted, 2: rejected';
+COMMENT ON COLUMN bank_blacklist.account_type IS '0: personal, 1: business, 2: unknown';
 
 -- Create indexes for bank_blacklist table
 CREATE INDEX IF NOT EXISTS idx_bank_blacklist_bank_id ON bank_blacklist(bank_id);

@@ -5,9 +5,12 @@ CREATE TABLE IF NOT EXISTS bank_account (
   bank_id UUID NOT NULL,
   country_code VARCHAR(5) NOT NULL,
   account_name VARCHAR(255) NOT NULL,
-  spam_score NUMERIC(5,1) DEFAULT 0.0 CHECK (spam_score >= 0.0 AND spam_score <= 100.0),
-  type_enum VARCHAR(50) DEFAULT 'personal' CHECK (type_enum IN ('personal', 'business', 'unknown')),
-  classification VARCHAR(50) DEFAULT 'normal' CHECK (classification IN ('normal', 'spam', 'scam', 'warning', 'etc')),
+  user_id UUID,
+  spam_score REAL DEFAULT 0.0 CHECK (spam_score >= 0.0 AND spam_score <= 100.0),
+  -- 0: personal, 1: business, 2: unknown
+  type_enum SMALLINT DEFAULT 0 CHECK (type_enum IN (0, 1, 2)),
+  -- 0: normal, 1: spam, 2: scam, 3: warning, 4: etc
+  classification SMALLINT DEFAULT 0 CHECK (classification IN (0, 1, 2, 3, 4)),
   verified BOOLEAN DEFAULT FALSE,
   status SMALLINT NOT NULL DEFAULT 1 CHECK (status IN (0, 1)),
   created_at TIMESTAMPTZ(6) NOT NULL DEFAULT NOW(),
@@ -19,15 +22,15 @@ CREATE TABLE IF NOT EXISTS bank_account (
   CONSTRAINT fk_bank_account_bank_id FOREIGN KEY (bank_id) REFERENCES bank(id) ON DELETE CASCADE
 );
 
+COMMENT ON COLUMN bank_account.classification IS '0: normal, 1: spam, 2: scam, 3: warning, 4: etc';
+COMMENT ON COLUMN bank_account.type_enum IS '0: personal, 1: business, 2: unknown';
+
 -- -- Create indexes for bank_account table
 CREATE INDEX IF NOT EXISTS idx_bank_account_bank_id ON bank_account(bank_id);
+CREATE INDEX IF NOT EXISTS idx_bank_account_user_id ON bank_account(user_id);
 CREATE INDEX IF NOT EXISTS idx_bank_account_status ON bank_account(status);
 CREATE INDEX IF NOT EXISTS idx_bank_account_country_code ON bank_account(country_code);
-CREATE INDEX IF NOT EXISTS idx_bank_account_account_name ON bank_account(account_name);
-CREATE INDEX IF NOT EXISTS idx_bank_account_spam_score ON bank_account(spam_score);
-CREATE INDEX IF NOT EXISTS idx_bank_account_classification ON bank_account(classification);
-CREATE INDEX IF NOT EXISTS idx_bank_account_verified ON bank_account(verified);
-CREATE INDEX IF NOT EXISTS idx_bank_account_created_at ON bank_account(created_at);
+CREATE INDEX IF NOT EXISTS idx_bank_account_account_number ON bank_account(account_number);
 
 -- -- Composite indexes for common queries
 CREATE INDEX IF NOT EXISTS idx_bank_account_bank_country ON bank_account(bank_id, country_code);

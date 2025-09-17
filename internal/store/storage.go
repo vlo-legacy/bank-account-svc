@@ -34,13 +34,13 @@ type Storage struct {
 		GetByID(ctx context.Context, id uuid.UUID) (*BankAccount, error)
 		GetByAccountNumber(ctx context.Context, accountNumber string) (*BankAccount, error)
 		GetByBankID(ctx context.Context, bankID uuid.UUID, pg PaginatedQuery) ([]BankAccount, Metadata, error)
-		GetList(ctx context.Context, bankID *uuid.UUID, countryCode string, accountType string, pg PaginatedQuery) ([]BankAccount, Metadata, error)
+		GetList(ctx context.Context, bankID *uuid.UUID, countryCode string, typeEnum string, pg PaginatedQuery) ([]BankAccount, Metadata, error)
 		Update(ctx context.Context, id uuid.UUID, req *BankAccountUpdateRequest) (*BankAccount, error)
 		Delete(ctx context.Context, id uuid.UUID, deletedBy *uuid.UUID) error
 		Exists(ctx context.Context, accountNumber string) (bool, error)
 	}
 	BankAccountBlacklists interface {
-		Create(ctx context.Context, req *BankAccountBlacklistCreateRequest) (*BankAccountBlacklist, error)
+		Create(ctx context.Context, req *BankAccountBlacklistCreateRequest) (*BankAccountBlacklistResponse, error)
 		AcceptSpam(ctx context.Context, accountNumber string, status int, updatedBy *uuid.UUID) error
 		// GetByID(ctx context.Context, id uuid.UUID) (*BankAccountBlacklist, error)
 		// GetByAccountInfo(ctx context.Context, bankID uuid.UUID, countryCode, accountType, accountNumber string) (*BankAccountBlacklist, error)

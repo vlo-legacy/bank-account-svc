@@ -220,20 +220,25 @@ func (app *application) deleteBankHandler(w http.ResponseWriter, r *http.Request
 
 type AcceptSpamRequestRequest struct {
 	AccountNumber string `json:"account_number" validate:"required,max=50"`
-	Status        bool   `json:"status" validate:"required"`
 }
 
 // CreateAdminBankBlacklistRequest represents the request structure for CMS admin to create bank blacklist
 type CreateAdminBankBlacklistRequest struct {
 	BankID        string  `json:"bank_id" validate:"required,uuid"`
 	CountryCode   string  `json:"country_code" validate:"required,max=10"`
-	AccountType   string  `json:"account_type" validate:"max=50,omitempty,oneof=personal business unknown" default:"personal"`
+	AccountType   int     `json:"account_type" validate:"omitempty,oneof=0 1 2" default:"0" description:"0: personal, 1: business, 2: unknown"`
 	AccountNumber string  `json:"account_number" validate:"required,max=100"`
 	AccountName   string  `json:"account_name" validate:"required,max=255"`
 	Reason        *string `json:"reason,omitempty" validate:"omitempty,max=500"`
 	Description   *string `json:"description,omitempty" validate:"omitempty,max=1000"`
 	UserID        string  `json:"user_id" validate:"required,uuid"`
 }
+
+const (
+	ACCOUNT_TYPE_PERSONAL = iota
+	ACCOUNT_TYPE_BUSINESS
+	ACCOUNT_TYPE_UNKNOWN
+)
 
 // AcceptSpamRequest godoc
 //
@@ -245,7 +250,7 @@ type CreateAdminBankBlacklistRequest struct {
 //	@Param			payload	body		AcceptSpamRequestRequest	true	"Accept spam request payload"
 //	@Success		200		{object}	nil
 //	@Security		UserIDHeader
-//	@Router			/v1/cms/bank-account-blacklist/accept-spam [post]
+//	@Router			/v1/cms/bank-account-blacklist/accept-spam [patch]
 func (app *application) acceptSpamRequestHandler(w http.ResponseWriter, r *http.Request) {
 	var payload AcceptSpamRequestRequest
 	if err := readJSON(w, r, &payload); err != nil {
@@ -260,14 +265,52 @@ func (app *application) acceptSpamRequestHandler(w http.ResponseWriter, r *http.
 
 	userID := getUserIdFromContext(r)
 
-	var currentStatus int
-	if payload.Status {
-		currentStatus = 1
-	} else {
-		currentStatus = 2
+	statusAccept := 1
+
+	err := app.store.BankAccountBlacklists.AcceptSpam(r.Context(), payload.AccountNumber, statusAccept, &userID)
+	if err == store.ErrNotFound {
+		app.notFoundResponse(w, r, err)
+		return
+	}
+	if err != nil {
+		app.internalServerError(w, r, err)
+		return
 	}
 
-	err := app.store.BankAccountBlacklists.AcceptSpam(r.Context(), payload.AccountNumber, currentStatus, &userID)
+	if err := app.jsonResponse(w, http.StatusOK, nil); err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+}
+
+// AcceptSpamRequest godoc
+//
+//	@Summary		Reject spam request
+//	@Description	Reject a spam request
+//	@Tags			cms
+//	@Accept			json
+//	@Produce		json
+//	@Param			payload	body		AcceptSpamRequestRequest	true	"Reject spam request payload"
+//	@Success		200		{object}	nil
+//	@Security		UserIDHeader
+//	@Router			/v1/cms/bank-account-blacklist/reject-spam [patch]
+func (app *application) rejectSpamRequestHandler(w http.ResponseWriter, r *http.Request) {
+	var payload AcceptSpamRequestRequest
+	if err := readJSON(w, r, &payload); err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	if err := Validate.Struct(payload); err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	userID := getUserIdFromContext(r)
+
+	statusReject := 2
+
+	err := app.store.BankAccountBlacklists.AcceptSpam(r.Context(), payload.AccountNumber, statusReject, &userID)
 	if err == store.ErrNotFound {
 		app.notFoundResponse(w, r, err)
 		return
@@ -293,7 +336,7 @@ func (app *application) acceptSpamRequestHandler(w http.ResponseWriter, r *http.
 //	@Param			payload	body		CreateAdminBankBlacklistRequest	true	"Admin bank blacklist payload"
 //	@Success		201		{object}	store.BankAccountBlacklist
 //	@Security		UserIDHeader
-//	@Router			/v1/cms/bank-account-blacklist/admin-create [post]
+//	@Router			/v1/cms/bank-account-blacklist/create [post]
 func (app *application) createAdminBankBlacklistHandler(w http.ResponseWriter, r *http.Request) {
 	var payload CreateAdminBankBlacklistRequest
 	if err := readJSON(w, r, &payload); err != nil {
@@ -305,11 +348,6 @@ func (app *application) createAdminBankBlacklistHandler(w http.ResponseWriter, r
 	if err := Validate.Struct(payload); err != nil {
 		app.badRequestResponse(w, r, err)
 		return
-	}
-
-	// Set default account type if empty
-	if payload.AccountType == "" {
-		payload.AccountType = "personal"
 	}
 
 	// Parse UUIDs
@@ -333,11 +371,10 @@ func (app *application) createAdminBankBlacklistHandler(w http.ResponseWriter, r
 		AccountNumber:  payload.AccountNumber,
 		BankID:         bankID,
 		CountryCode:    payload.CountryCode,
-		AccountType:    payload.AccountType,
 		AccountName:    payload.AccountName,
 		TypeEnum:       payload.AccountType,
-		Classification: "spam", // Mark as spam since it's being blacklisted
-		Verified:       true,   // Admin verified
+		Classification: 0,    // Mark as spam since it's being blacklisted
+		Verified:       true, // Admin verified
 		CreatedBy:      &adminID,
 	}
 

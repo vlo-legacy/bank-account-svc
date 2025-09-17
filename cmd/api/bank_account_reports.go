@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -14,7 +15,7 @@ import (
 type CreateBankAccountBlacklistSimpleRequest struct {
 	BankID        string  `json:"bank_id" validate:"required,uuid"`
 	CountryCode   string  `json:"country_code" validate:"required,max=10"`
-	AccountType   string  `json:"account_type" validate:"max=50,omitempty,oneof=personal business unknown" default:"personal"`
+	AccountType   *string `json:"account_type" validate:"omitempty,oneof=0 1 2" default:"0"`
 	AccountNumber string  `json:"account_number" validate:"required,max=100"`
 	Reason        *string `json:"reason,omitempty" validate:"omitempty,max=500"`
 	Description   *string `json:"description,omitempty" validate:"omitempty,max=1000"`
@@ -34,7 +35,7 @@ type GetBankAccountBlacklistParams struct {
 //	@Produce		json
 //	@Param			bank_id			formData	string	true	"Bank ID (UUID)"
 //	@Param			country_code	formData	string	true	"Country code"
-//	@Param			account_type	formData	string	true	"Account type"
+//	@Param			account_type	formData	int		true	"Account type"
 //	@Param			account_number	formData	string	true	"Account number"
 //	@Param			reason			formData	string	false	"Reason for blacklisting"
 //	@Param			description		formData	string	false	"Description of the fraud"
@@ -59,8 +60,14 @@ func (app *application) createBankAccountBlacklistHandler(w http.ResponseWriter,
 	description := r.FormValue("description")
 
 	// Validate required fields
-	if bankIDStr == "" || countryCode == "" || accountType == "" || accountNumber == "" {
+	if bankIDStr == "" || countryCode == "" || accountNumber == "" {
 		app.badRequestResponse(w, r, errors.New("missing required fields: bank_id, country_code, account_type, account_number"))
+		return
+	}
+
+	accountTypeInt, err := strconv.Atoi(accountType)
+	if err != nil {
+		app.badRequestResponse(w, r, errors.New("invalid account_type format"))
 		return
 	}
 
@@ -104,7 +111,7 @@ func (app *application) createBankAccountBlacklistHandler(w http.ResponseWriter,
 	payload := store.BankAccountBlacklistCreateRequest{
 		BankID:        bankID,
 		CountryCode:   countryCode,
-		AccountType:   accountType,
+		AccountType:   accountTypeInt,
 		AccountNumber: accountNumber,
 		UserID:        userID,
 		CreatedBy:     &userID,
@@ -183,8 +190,13 @@ func (app *application) createBankAccountBlacklistSimpleHandler(w http.ResponseW
 		return
 	}
 
-	if payload.AccountType == "" {
-		payload.AccountType = "personal"
+	accountTypeInt := ACCOUNT_TYPE_PERSONAL
+	if payload.AccountType != nil {
+		accountTypeInt, err = strconv.Atoi(*payload.AccountType)
+		if err != nil {
+			app.badRequestResponse(w, r, errors.New("invalid account_type format"))
+			return
+		}
 	}
 
 	userID := getUserIdFromContext(r)
@@ -194,7 +206,7 @@ func (app *application) createBankAccountBlacklistSimpleHandler(w http.ResponseW
 	storePayload := store.BankAccountBlacklistCreateRequest{
 		BankID:        bankID,
 		CountryCode:   payload.CountryCode,
-		AccountType:   payload.AccountType,
+		AccountType:   accountTypeInt,
 		AccountNumber: payload.AccountNumber,
 		UserID:        userID,
 		CreatedBy:     &userID,

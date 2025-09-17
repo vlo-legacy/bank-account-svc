@@ -4,11 +4,8 @@ definitions:
       account_number:
         maxLength: 50
         type: string
-      status:
-        type: boolean
     required:
     - account_number
-    - status
     type: object
   main.CreateAdminBankBlacklistRequest:
     properties:
@@ -19,13 +16,12 @@ definitions:
         maxLength: 100
         type: string
       account_type:
-        default: personal
+        default: 0
         enum:
-        - personal
-        - business
-        - unknown
-        maxLength: 50
-        type: string
+        - 0
+        - 1
+        - 2
+        type: integer
       bank_id:
         type: string
       country_code:
@@ -52,12 +48,11 @@ definitions:
         maxLength: 100
         type: string
       account_type:
-        default: personal
+        default: "0"
         enum:
-        - personal
-        - business
-        - unknown
-        maxLength: 50
+        - "0"
+        - "1"
+        - "2"
         type: string
       bank_id:
         type: string
@@ -81,7 +76,9 @@ definitions:
         type: string
       bank_id:
         type: string
-      created_by:
+      bank_image_url:
+        type: string
+      bank_name:
         type: string
       id:
         type: string
@@ -158,7 +155,7 @@ paths:
         in: formData
         name: account_type
         required: true
-        type: string
+        type: integer
       - description: Account number
         in: formData
         name: account_number
@@ -216,7 +213,7 @@ paths:
       tags:
       - bank-account-blacklist
   /v1/cms/bank-account-blacklist/accept-spam:
-    post:
+    patch:
       consumes:
       - application/json
       description: Accept a spam request
@@ -237,7 +234,7 @@ paths:
       summary: Accept spam request
       tags:
       - cms
-  /v1/cms/bank-account-blacklist/admin-create:
+  /v1/cms/bank-account-blacklist/create:
     post:
       consumes:
       - application/json
@@ -260,6 +257,28 @@ paths:
       security:
       - UserIDHeader: []
       summary: Create bank account blacklist by admin
+      tags:
+      - cms
+  /v1/cms/bank-account-blacklist/reject-spam:
+    patch:
+      consumes:
+      - application/json
+      description: Reject a spam request
+      parameters:
+      - description: Reject spam request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/main.AcceptSpamRequestRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+      security:
+      - UserIDHeader: []
+      summary: Reject spam request
       tags:
       - cms
 securityDefinitions:

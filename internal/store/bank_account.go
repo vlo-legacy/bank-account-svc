@@ -15,7 +15,6 @@ type BankAccount struct {
 	AccountNumber  string     `json:"account_number"`
 	BankID         uuid.UUID  `json:"bank_id"`
 	CountryCode    string     `json:"country_code"`
-	AccountType    string     `json:"account_type"`
 	AccountName    string     `json:"account_name"`
 	SpamScore      *float64   `json:"spam_score"`
 	TypeEnum       string     `json:"type_enum"`
@@ -32,11 +31,10 @@ type BankAccountCreateRequest struct {
 	AccountNumber  string     `json:"account_number" binding:"required"`
 	BankID         uuid.UUID  `json:"bank_id" binding:"required"`
 	CountryCode    string     `json:"country_code" binding:"required"`
-	AccountType    string     `json:"account_type" binding:"required"`
 	AccountName    string     `json:"account_name" binding:"required"`
 	SpamScore      *float64   `json:"spam_score"`
-	TypeEnum       string     `json:"type_enum"`
-	Classification string     `json:"classification"`
+	TypeEnum       int        `json:"type_enum"`
+	Classification int        `json:"classification"`
 	Verified       bool       `json:"verified"`
 	CreatedBy      *uuid.UUID `json:"created_by"`
 }
@@ -44,8 +42,8 @@ type BankAccountCreateRequest struct {
 type BankAccountUpdateRequest struct {
 	AccountName    *string    `json:"account_name"`
 	SpamScore      *float64   `json:"spam_score"`
-	TypeEnum       *string    `json:"type_enum"`
-	Classification *string    `json:"classification"`
+	TypeEnum       *int       `json:"type_enum"`
+	Classification *int       `json:"classification"`
 	Verified       *bool      `json:"verified"`
 	Status         *int       `json:"status"`
 	UpdatedBy      *uuid.UUID `json:"updated_by"`
@@ -63,15 +61,14 @@ func (s *BankAccountStore) Create(ctx context.Context, req *BankAccountCreateReq
 			account_number,
 			bank_id,
 			country_code,
-			account_type,
+			type_enum,
 			account_name,
 			spam_score,
-			type_enum,
 			classification,
 			verified,
 			created_by
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-		RETURNING id, account_number, bank_id, country_code, account_type, account_name, 
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+		RETURNING id, account_number, bank_id, country_code, account_name, 
 				  spam_score, type_enum, classification, verified, status, created_at, updated_at, created_by, updated_by
 	`
 
@@ -82,17 +79,6 @@ func (s *BankAccountStore) Create(ctx context.Context, req *BankAccountCreateReq
 		ID: uuid.New(),
 	}
 
-	// Set defaults
-	typeEnum := req.TypeEnum
-	if typeEnum == "" {
-		typeEnum = "personal"
-	}
-
-	classification := req.Classification
-	if classification == "" {
-		classification = "normal"
-	}
-
 	err := s.db.QueryRowContext(
 		ctx,
 		query,
@@ -100,11 +86,10 @@ func (s *BankAccountStore) Create(ctx context.Context, req *BankAccountCreateReq
 		req.AccountNumber,
 		req.BankID,
 		req.CountryCode,
-		req.AccountType,
+		req.TypeEnum,
 		req.AccountName,
 		req.SpamScore,
-		typeEnum,
-		classification,
+		req.Classification,
 		req.Verified,
 		req.CreatedBy,
 	).Scan(
@@ -112,7 +97,6 @@ func (s *BankAccountStore) Create(ctx context.Context, req *BankAccountCreateReq
 		&bankAccount.AccountNumber,
 		&bankAccount.BankID,
 		&bankAccount.CountryCode,
-		&bankAccount.AccountType,
 		&bankAccount.AccountName,
 		&bankAccount.SpamScore,
 		&bankAccount.TypeEnum,
@@ -142,7 +126,7 @@ func (s *BankAccountStore) Create(ctx context.Context, req *BankAccountCreateReq
 // GetByID retrieves a bank account by ID
 func (s *BankAccountStore) GetByID(ctx context.Context, id uuid.UUID) (*BankAccount, error) {
 	query := `
-		SELECT id, account_number, bank_id, country_code, account_type, account_name,
+		SELECT id, account_number, bank_id, country_code, account_name,
 			   spam_score, type_enum, classification, verified, status, 
 			   created_at, updated_at, created_by, updated_by
 		FROM bank_account
@@ -158,7 +142,6 @@ func (s *BankAccountStore) GetByID(ctx context.Context, id uuid.UUID) (*BankAcco
 		&bankAccount.AccountNumber,
 		&bankAccount.BankID,
 		&bankAccount.CountryCode,
-		&bankAccount.AccountType,
 		&bankAccount.AccountName,
 		&bankAccount.SpamScore,
 		&bankAccount.TypeEnum,
@@ -184,7 +167,7 @@ func (s *BankAccountStore) GetByID(ctx context.Context, id uuid.UUID) (*BankAcco
 // GetByAccountNumber retrieves a bank account by account number
 func (s *BankAccountStore) GetByAccountNumber(ctx context.Context, accountNumber string) (*BankAccount, error) {
 	query := `
-		SELECT id, account_number, bank_id, country_code, account_type, account_name,
+		SELECT id, account_number, bank_id, country_code, account_name,
 			   spam_score, type_enum, classification, verified, status, 
 			   created_at, updated_at, created_by, updated_by
 		FROM bank_account
@@ -200,7 +183,6 @@ func (s *BankAccountStore) GetByAccountNumber(ctx context.Context, accountNumber
 		&bankAccount.AccountNumber,
 		&bankAccount.BankID,
 		&bankAccount.CountryCode,
-		&bankAccount.AccountType,
 		&bankAccount.AccountName,
 		&bankAccount.SpamScore,
 		&bankAccount.TypeEnum,
@@ -227,7 +209,7 @@ func (s *BankAccountStore) GetByAccountNumber(ctx context.Context, accountNumber
 func (s *BankAccountStore) GetByBankID(ctx context.Context, bankID uuid.UUID, pg PaginatedQuery) ([]BankAccount, Metadata, error) {
 	query := `
 		SELECT COUNT(*) OVER(),
-			   id, account_number, bank_id, country_code, account_type, account_name,
+			   id, account_number, bank_id, country_code, account_name,
 			   spam_score, type_enum, classification, verified, status, 
 			   created_at, updated_at, created_by, updated_by
 		FROM bank_account
@@ -256,7 +238,6 @@ func (s *BankAccountStore) GetByBankID(ctx context.Context, bankID uuid.UUID, pg
 			&bankAccount.AccountNumber,
 			&bankAccount.BankID,
 			&bankAccount.CountryCode,
-			&bankAccount.AccountType,
 			&bankAccount.AccountName,
 			&bankAccount.SpamScore,
 			&bankAccount.TypeEnum,
@@ -282,7 +263,7 @@ func (s *BankAccountStore) GetByBankID(ctx context.Context, bankID uuid.UUID, pg
 }
 
 // GetList retrieves all bank accounts with pagination and optional filters
-func (s *BankAccountStore) GetList(ctx context.Context, bankID *uuid.UUID, countryCode string, accountType string, pg PaginatedQuery) ([]BankAccount, Metadata, error) {
+func (s *BankAccountStore) GetList(ctx context.Context, bankID *uuid.UUID, countryCode string, typeEnum string, pg PaginatedQuery) ([]BankAccount, Metadata, error) {
 	whereConditions := []string{"status = 1"}
 	args := []interface{}{}
 	argCount := 0
@@ -299,15 +280,15 @@ func (s *BankAccountStore) GetList(ctx context.Context, bankID *uuid.UUID, count
 		args = append(args, countryCode)
 	}
 
-	if accountType != "" {
+	if typeEnum != "" {
 		argCount++
-		whereConditions = append(whereConditions, fmt.Sprintf("account_type = $%d", argCount))
-		args = append(args, accountType)
+		whereConditions = append(whereConditions, fmt.Sprintf("type_enum = $%d", argCount))
+		args = append(args, typeEnum)
 	}
 
 	query := fmt.Sprintf(`
 		SELECT COUNT(*) OVER(),
-			   id, account_number, bank_id, country_code, account_type, account_name,
+			   id, account_number, bank_id, country_code, account_name,
 			   spam_score, type_enum, classification, verified, status, 
 			   created_at, updated_at, created_by, updated_by
 		FROM bank_account
@@ -338,7 +319,6 @@ func (s *BankAccountStore) GetList(ctx context.Context, bankID *uuid.UUID, count
 			&bankAccount.AccountNumber,
 			&bankAccount.BankID,
 			&bankAccount.CountryCode,
-			&bankAccount.AccountType,
 			&bankAccount.AccountName,
 			&bankAccount.SpamScore,
 			&bankAccount.TypeEnum,
@@ -422,7 +402,7 @@ func (s *BankAccountStore) Update(ctx context.Context, id uuid.UUID, req *BankAc
 		UPDATE bank_account 
 		SET %s
 		WHERE id = $%d AND status = 1
-		RETURNING id, account_number, bank_id, country_code, account_type, account_name,
+		RETURNING id, account_number, bank_id, country_code, account_name,
 				  spam_score, type_enum, classification, verified, status, 
 				  created_at, updated_at, created_by, updated_by
 	`, strings.Join(setParts, ", "), argCount)
@@ -436,7 +416,6 @@ func (s *BankAccountStore) Update(ctx context.Context, id uuid.UUID, req *BankAc
 		&bankAccount.AccountNumber,
 		&bankAccount.BankID,
 		&bankAccount.CountryCode,
-		&bankAccount.AccountType,
 		&bankAccount.AccountName,
 		&bankAccount.SpamScore,
 		&bankAccount.TypeEnum,

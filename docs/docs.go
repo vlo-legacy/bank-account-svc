@@ -121,7 +121,7 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "type": "string",
+                        "type": "integer",
                         "description": "Account type",
                         "name": "account_type",
                         "in": "formData",
@@ -207,7 +207,7 @@ const docTemplate = `{
             }
         },
         "/v1/cms/bank-account-blacklist/accept-spam": {
-            "post": {
+            "patch": {
                 "security": [
                     {
                         "UserIDHeader": []
@@ -242,7 +242,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/cms/bank-account-blacklist/admin-create": {
+        "/v1/cms/bank-account-blacklist/create": {
             "post": {
                 "security": [
                     {
@@ -280,22 +280,54 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/v1/cms/bank-account-blacklist/reject-spam": {
+            "patch": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Reject a spam request",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Reject spam request",
+                "parameters": [
+                    {
+                        "description": "Reject spam request payload",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/main.AcceptSpamRequestRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
         }
     },
     "definitions": {
         "main.AcceptSpamRequestRequest": {
             "type": "object",
             "required": [
-                "account_number",
-                "status"
+                "account_number"
             ],
             "properties": {
                 "account_number": {
                     "type": "string",
                     "maxLength": 50
-                },
-                "status": {
-                    "type": "boolean"
                 }
             }
         },
@@ -318,13 +350,12 @@ const docTemplate = `{
                     "maxLength": 100
                 },
                 "account_type": {
-                    "type": "string",
-                    "default": "personal",
-                    "maxLength": 50,
+                    "type": "integer",
+                    "default": 0,
                     "enum": [
-                        "personal",
-                        "business",
-                        "unknown"
+                        0,
+                        1,
+                        2
                     ]
                 },
                 "bank_id": {
@@ -361,12 +392,11 @@ const docTemplate = `{
                 },
                 "account_type": {
                     "type": "string",
-                    "default": "personal",
-                    "maxLength": 50,
+                    "default": "0",
                     "enum": [
-                        "personal",
-                        "business",
-                        "unknown"
+                        "0",
+                        "1",
+                        "2"
                     ]
                 },
                 "bank_id": {
@@ -395,7 +425,10 @@ const docTemplate = `{
                 "bank_id": {
                     "type": "string"
                 },
-                "created_by": {
+                "bank_image_url": {
+                    "type": "string"
+                },
+                "bank_name": {
                     "type": "string"
                 },
                 "id": {
