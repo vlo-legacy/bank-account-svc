@@ -155,6 +155,11 @@ func (app *application) createBankAccountBlacklistHandler(w http.ResponseWriter,
 	blacklist, err := app.store.BankAccountBlacklists.Create(ctx, &payload)
 	if err != nil {
 		app.logger.Errorw("create bank account blacklist", "error", err)
+		// Check if it's a duplicate report error
+		if errors.Is(err, store.ErrConflict) {
+			app.badRequestResponse(w, r, errors.New("you have already reported this account number"))
+			return
+		}
 		app.internalServerError(w, r, err)
 		return
 	}
@@ -227,6 +232,11 @@ func (app *application) createBankAccountBlacklistSimpleHandler(w http.ResponseW
 	blacklist, err := app.store.BankAccountBlacklists.Create(ctx, &storePayload)
 	if err != nil {
 		app.logger.Errorw("create bank account blacklist simple", "error", err)
+		// Check if it's a duplicate report error
+		if errors.Is(err, store.ErrConflict) {
+			app.badRequestResponse(w, r, errors.New("you have already reported this account number"))
+			return
+		}
 		app.internalServerError(w, r, err)
 		return
 	}

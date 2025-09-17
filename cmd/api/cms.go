@@ -195,6 +195,11 @@ func (app *application) createAdminBankBlacklistHandler(w http.ResponseWriter, r
 	blacklist, err := app.store.BankAccountBlacklists.Create(ctx, &blacklistPayload)
 	if err != nil {
 		app.logger.Errorw("create bank account blacklist admin", "error", err)
+		// Check if it's a duplicate report error
+		if errors.Is(err, store.ErrConflict) {
+			app.badRequestResponse(w, r, errors.New("this admin user has already reported this account number"))
+			return
+		}
 		app.internalServerError(w, r, err)
 		return
 	}

@@ -48,6 +48,15 @@ type BankAccountBlacklistStore struct {
 }
 
 func (s *BankAccountBlacklistStore) Create(ctx context.Context, req *BankAccountBlacklistCreateRequest) (*BankAccountBlacklistResponse, error) {
+	// Check if user already reported this account number
+	exists, err := s.HasUserReportedAccount(ctx, req.UserID, req.AccountNumber)
+	if err != nil {
+		return nil, fmt.Errorf("check user report duplicate: %w", err)
+	}
+	if exists {
+		return nil, ErrConflict
+	}
+
 	query := `
 		INSERT INTO bank_blacklist (bank_id, country_code, account_type, account_name, account_number, user_id, reason, description, evidence, created_by)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
@@ -60,8 +69,29 @@ func (s *BankAccountBlacklistStore) Create(ctx context.Context, req *BankAccount
 	row := s.db.QueryRowContext(ctx, query, req.BankID, req.CountryCode, req.AccountType, req.AccountName, req.AccountNumber, req.UserID, req.Reason, req.Description, req.Evidence, req.CreatedBy)
 
 	var blacklist BankAccountBlacklistResponse
-	err := row.Scan(&blacklist.ID, &blacklist.AccountNumber, &blacklist.AccountName, &blacklist.Status)
+	err = row.Scan(&blacklist.ID, &blacklist.AccountNumber, &blacklist.AccountName, &blacklist.Status)
 	return &blacklist, err
+}
+
+// HasUserReportedAccount checks if a user has already reported a specific account number
+func (s *BankAccountBlacklistStore) HasUserReportedAccount(ctx context.Context, userID uuid.UUID, accountNumber string) (bool, error) {
+	query := `
+		SELECT EXISTS(
+			SELECT 1 FROM bank_blacklist 
+			WHERE user_id = $1 AND account_number = $2 AND status != -1
+		)
+	`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	var exists bool
+	err := s.db.QueryRowContext(ctx, query, userID, accountNumber).Scan(&exists)
+	if err != nil {
+		return false, fmt.Errorf("check user reported account: %w", err)
+	}
+
+	return exists, nil
 }
 
 func (s *BankAccountBlacklistStore) AcceptSpam(ctx context.Context, accountNumber string, status int, updatedBy *uuid.UUID) error {
