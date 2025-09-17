@@ -144,3 +144,52 @@ func (s *BankAccountBlacklistStore) GetList(ctx context.Context, userID *uuid.UU
 	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
 	return blacklist, metadata, nil
 }
+
+func (s *BankAccountBlacklistStore) GetListByAdmin(ctx context.Context, accountNumber *string, status *int, pg PaginatedQuery) ([]BankAccountBlacklist, Metadata, error) {
+	conditions := []string{}
+
+	if accountNumber != nil {
+		conditions = append(conditions, fmt.Sprintf("AND account_number = '%s'", *accountNumber))
+	}
+
+	if status != nil {
+		conditions = append(conditions, fmt.Sprintf("AND status = %d", *status))
+	}
+
+	query := `
+		SELECT COUNT(*) OVER(), bl.id, bank.id, bank.name as bank_name, bank.image_url as bank_image_url, bl.account_number, bl.status
+		FROM bank_blacklist bl
+		LEFT JOIN bank ON bank.id = bl.bank_id
+		ORDER BY bl.created_at DESC
+		LIMIT $1 OFFSET $2
+	`
+
+	query = fmt.Sprintf(query, strings.Join(conditions, " "))
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	rows, err := s.db.QueryContext(ctx, query, pg.limit(), pg.offset())
+	if err != nil {
+		return nil, Metadata{}, fmt.Errorf("get bank account blacklist list by admin: %w", err)
+	}
+	defer rows.Close()
+
+	var totalRecords int
+	blacklist := []BankAccountBlacklist{}
+
+	for rows.Next() {
+		var b BankAccountBlacklist
+		if err := rows.Scan(&totalRecords, &b.ID, &b.BankID, &b.BankName, &b.BankImageURL, &b.AccountNumber, &b.Status); err != nil {
+			return nil, Metadata{}, fmt.Errorf("scan bank account blacklist: %w", err)
+		}
+		blacklist = append(blacklist, b)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, Metadata{}, fmt.Errorf("rows error: %w", err)
+	}
+
+	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
+	return blacklist, metadata, nil
+}

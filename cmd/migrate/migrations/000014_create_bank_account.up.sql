@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS bank_account (
   country_code VARCHAR(5) NOT NULL,
   account_name VARCHAR(255) NOT NULL,
   user_id UUID,
-  spam_score REAL DEFAULT 0.0 CHECK (spam_score >= 0.0 AND spam_score <= 100.0),
+  spam_score REAL DEFAULT 0 CHECK (spam_score >= 0.0 AND spam_score <= 100.0),
   -- 0: personal, 1: business, 2: unknown
   type_enum SMALLINT DEFAULT 0 CHECK (type_enum IN (0, 1, 2)),
   -- 0: normal, 1: spam, 2: scam, 3: warning, 4: etc

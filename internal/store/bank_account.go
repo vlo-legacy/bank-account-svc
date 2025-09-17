@@ -57,19 +57,16 @@ type BankAccountStore struct {
 func (s *BankAccountStore) Create(ctx context.Context, req *BankAccountCreateRequest) (*BankAccount, error) {
 	query := `
 		INSERT INTO bank_account (
-			id,
 			account_number,
 			bank_id,
 			country_code,
 			type_enum,
 			account_name,
-			spam_score,
 			classification,
 			verified,
 			created_by
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-		RETURNING id, account_number, bank_id, country_code, account_name, 
-				  spam_score, type_enum, classification, verified, status, created_at, updated_at, created_by, updated_by
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		RETURNING id, account_number, account_name, type_enum, classification, status
 	`
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
@@ -82,31 +79,21 @@ func (s *BankAccountStore) Create(ctx context.Context, req *BankAccountCreateReq
 	err := s.db.QueryRowContext(
 		ctx,
 		query,
-		bankAccount.ID,
 		req.AccountNumber,
 		req.BankID,
 		req.CountryCode,
 		req.TypeEnum,
 		req.AccountName,
-		req.SpamScore,
 		req.Classification,
 		req.Verified,
 		req.CreatedBy,
 	).Scan(
 		&bankAccount.ID,
 		&bankAccount.AccountNumber,
-		&bankAccount.BankID,
-		&bankAccount.CountryCode,
 		&bankAccount.AccountName,
-		&bankAccount.SpamScore,
 		&bankAccount.TypeEnum,
 		&bankAccount.Classification,
-		&bankAccount.Verified,
 		&bankAccount.Status,
-		&bankAccount.CreatedAt,
-		&bankAccount.UpdatedAt,
-		&bankAccount.CreatedBy,
-		&bankAccount.UpdatedBy,
 	)
 
 	if err != nil {

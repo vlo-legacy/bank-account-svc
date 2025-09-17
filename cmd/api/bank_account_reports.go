@@ -27,6 +27,12 @@ type GetBankAccountBlacklistParams struct {
 	Status        *int    `json:"status" validate:"omitempty,oneof=0 1"`
 }
 
+const (
+	ACCOUNT_TYPE_PERSONAL = iota
+	ACCOUNT_TYPE_BUSINESS
+	ACCOUNT_TYPE_UNKNOWN
+)
+
 // CreateBankAccountBlacklist godoc
 //
 //	@Summary		Create bank account blacklist

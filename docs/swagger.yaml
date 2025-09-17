@@ -24,6 +24,15 @@ definitions:
         type: integer
       bank_id:
         type: string
+      classification:
+        default: 0
+        enum:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        type: integer
       country_code:
         maxLength: 10
         type: string
@@ -33,14 +42,11 @@ definitions:
       reason:
         maxLength: 500
         type: string
-      user_id:
-        type: string
     required:
     - account_name
     - account_number
     - bank_id
     - country_code
-    - user_id
     type: object
   main.CreateBankAccountBlacklistSimpleRequest:
     properties:
@@ -72,6 +78,17 @@ definitions:
     - account_number
     - bank_id
     - country_code
+    type: object
+  main.GetBankAccountBlacklistParams:
+    properties:
+      account_number:
+        maxLength: 100
+        type: string
+      status:
+        enum:
+        - 0
+        - 1
+        type: integer
     type: object
   store.BankAccountBlacklist:
     properties:
@@ -214,6 +231,30 @@ paths:
       summary: Create bank account blacklist (simplified)
       tags:
       - bank-account-blacklist
+  /v1/cms/bank-account-blacklist:
+    get:
+      consumes:
+      - application/json
+      description: Get a bank account blacklist entry
+      parameters:
+      - description: Get bank account blacklist payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/main.GetBankAccountBlacklistParams'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.BankAccountBlacklist'
+      security:
+      - UserIDHeader: []
+      summary: Get bank account blacklist
+      tags:
+      - cms
   /v1/cms/bank-account-blacklist/accept-spam:
     patch:
       consumes:

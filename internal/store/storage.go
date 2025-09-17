@@ -42,16 +42,8 @@ type Storage struct {
 	BankAccountBlacklists interface {
 		Create(ctx context.Context, req *BankAccountBlacklistCreateRequest) (*BankAccountBlacklistResponse, error)
 		AcceptSpam(ctx context.Context, accountNumber string, status int, updatedBy *uuid.UUID) error
-		// GetByID(ctx context.Context, id uuid.UUID) (*BankAccountBlacklist, error)
-		// GetByAccountInfo(ctx context.Context, bankID uuid.UUID, countryCode, accountType, accountNumber string) (*BankAccountBlacklist, error)
-		// GetByUserID(ctx context.Context, userID uuid.UUID, pg PaginatedQuery) ([]BankAccountBlacklist, Metadata, error)
-		// GetByBankID(ctx context.Context, bankID uuid.UUID, pg PaginatedQuery) ([]BankAccountBlacklist, Metadata, error)
 		GetList(ctx context.Context, userID *uuid.UUID, accountNumber *string, status *int, pg PaginatedQuery) ([]BankAccountBlacklist, Metadata, error)
-		// Update(ctx context.Context, id uuid.UUID, req *BankAccountBlacklistUpdateRequest) (*BankAccountBlacklist, error)
-		// Delete(ctx context.Context, id uuid.UUID, deletedBy *uuid.UUID) error
-		// Exists(ctx context.Context, bankID uuid.UUID, countryCode, accountType, accountNumber string) (bool, error)
-		// IsBlacklisted(ctx context.Context, bankID uuid.UUID, countryCode, accountType, accountNumber string) (bool, error)
-		// DeleteByAccountInfo(ctx context.Context, bankID uuid.UUID, countryCode, accountType, accountNumber string, deletedBy *uuid.UUID) error
+		GetListByAdmin(ctx context.Context, accountNumber *string, status *int, pg PaginatedQuery) ([]BankAccountBlacklist, Metadata, error)
 	}
 }
 

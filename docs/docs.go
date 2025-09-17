@@ -205,6 +205,45 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/cms/bank-account-blacklist": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Get a bank account blacklist entry",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Get bank account blacklist",
+                "parameters": [
+                    {
+                        "description": "Get bank account blacklist payload",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/main.GetBankAccountBlacklistParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.BankAccountBlacklist"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/cms/bank-account-blacklist/accept-spam": {
             "patch": {
                 "security": [
@@ -336,8 +375,7 @@ const docTemplate = `{
                 "account_name",
                 "account_number",
                 "bank_id",
-                "country_code",
-                "user_id"
+                "country_code"
             ],
             "properties": {
                 "account_name": {
@@ -360,6 +398,17 @@ const docTemplate = `{
                 "bank_id": {
                     "type": "string"
                 },
+                "classification": {
+                    "type": "integer",
+                    "default": 0,
+                    "enum": [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4
+                    ]
+                },
                 "country_code": {
                     "type": "string",
                     "maxLength": 10
@@ -371,9 +420,6 @@ const docTemplate = `{
                 "reason": {
                     "type": "string",
                     "maxLength": 500
-                },
-                "user_id": {
-                    "type": "string"
                 }
             }
         },
@@ -416,6 +462,22 @@ const docTemplate = `{
                 "reason": {
                     "type": "string",
                     "maxLength": 500
+                }
+            }
+        },
+        "main.GetBankAccountBlacklistParams": {
+            "type": "object",
+            "properties": {
+                "account_number": {
+                    "type": "string",
+                    "maxLength": 100
+                },
+                "status": {
+                    "type": "integer",
+                    "enum": [
+                        0,
+                        1
+                    ]
                 }
             }
         },
