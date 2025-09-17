@@ -308,6 +308,43 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/bank-account-blacklist/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Get a bank account blacklist entry by id",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "bank-account-blacklist"
+                ],
+                "summary": "Get bank account blacklist by id",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bank account blacklist id (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.BankAccountBlacklistDetail"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/cms/bank-account-blacklist": {
             "get": {
                 "security": [
@@ -586,7 +623,13 @@ const docTemplate = `{
         "store.BankAccountBlacklist": {
             "type": "object",
             "properties": {
+                "account_name": {
+                    "type": "string"
+                },
                 "account_number": {
+                    "type": "string"
+                },
+                "bank_code": {
                     "type": "string"
                 },
                 "bank_id": {
@@ -598,11 +641,40 @@ const docTemplate = `{
                 "bank_name": {
                     "type": "string"
                 },
+                "created_at": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
                 "status": {
                     "type": "integer"
+                }
+            }
+        },
+        "store.BankAccountBlacklistDetail": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "user_id": {
+                    "type": "string"
+                },
+                "user_name": {
+                    "type": "string"
                 }
             }
         },

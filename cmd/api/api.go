@@ -115,6 +115,7 @@ func (app *application) mount() http.Handler {
 			r.Get("/", app.WithActionLog("getBlackAccountBlacklist")(app.getBankAccountBlacklistHandler))
 			r.Get("/count", app.WithActionLog("getBankAccountBlacklistCount")(app.getCountHandler))
 			r.Get("/reports", app.WithActionLog("getBankAccountBlacklistReports")(app.getReportsHandler))
+			r.Get("/{id}", app.WithActionLog("getBankAccountBlacklistById")(app.getBankAccountBlacklistByIdHandler))
 		})
 
 		// Moderator-only endpoints

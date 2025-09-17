@@ -15,8 +15,21 @@ type BankAccountBlacklist struct {
 	BankID        uuid.UUID `json:"bank_id"`
 	BankName      string    `json:"bank_name"`
 	BankImageURL  string    `json:"bank_image_url"`
+	BankCode      string    `json:"bank_code"`
 	AccountNumber string    `json:"account_number"`
+	AccountName   string    `json:"account_name"`
 	Status        int       `json:"status"`
+	CreatedAt     time.Time `json:"created_at"`
+}
+
+type BankAccountBlacklistDetail struct {
+	ID          uuid.UUID `json:"id"`
+	UserID      uuid.UUID `json:"user_id"`
+	UserName    string    `json:"user_name"`
+	Phone       string    `json:"phone"`
+	Avatar      string    `json:"avatar"`
+	Description string    `json:"description"`
+	Reason      string    `json:"reason"`
 }
 
 type ReportByAccount struct {
@@ -186,7 +199,7 @@ func (s *BankAccountBlacklistStore) GetList(ctx context.Context, userID *uuid.UU
 func (s *BankAccountBlacklistStore) GetListByAdmin(ctx context.Context, accountNumber *string, status *int, pg PaginatedQuery) ([]BankAccountBlacklist, Metadata, error) {
 	conditions := []string{}
 
-	if accountNumber != nil {
+	if len(*accountNumber) > 0 {
 		conditions = append(conditions, fmt.Sprintf("AND account_number = '%s'", *accountNumber))
 	}
 
@@ -195,9 +208,10 @@ func (s *BankAccountBlacklistStore) GetListByAdmin(ctx context.Context, accountN
 	}
 
 	query := `
-		SELECT COUNT(*) OVER(), bl.id, bank.id, bank.name as bank_name, bank.image_url as bank_image_url, bl.account_number, bl.status
+		SELECT COUNT(*) OVER(), bl.id, bank.id, bank.name as bank_name, bank.code as bank_code, bl.account_number, bl.account_name, bl.status, bl.created_at, bl.user_id, u.full_name as user_name
 		FROM bank_blacklist bl
 		LEFT JOIN bank ON bank.id = bl.bank_id
+		LEFT JOIN users u ON u.id = bl.user_id
 		WHERE 1=1 %s
 		ORDER BY bl.created_at DESC
 		LIMIT $1 OFFSET $2
@@ -219,7 +233,7 @@ func (s *BankAccountBlacklistStore) GetListByAdmin(ctx context.Context, accountN
 
 	for rows.Next() {
 		var b BankAccountBlacklist
-		if err := rows.Scan(&totalRecords, &b.ID, &b.BankID, &b.BankName, &b.BankImageURL, &b.AccountNumber, &b.Status); err != nil {
+		if err := rows.Scan(&totalRecords, &b.ID, &b.BankID, &b.BankName, &b.BankCode, &b.AccountNumber, &b.AccountName, &b.Status, &b.CreatedAt); err != nil {
 			return nil, Metadata{}, fmt.Errorf("scan bank account blacklist: %w", err)
 		}
 		blacklist = append(blacklist, b)
@@ -287,4 +301,23 @@ func (s *BankAccountBlacklistStore) GetByReportByAccount(ctx context.Context, ba
 
 	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
 	return report, metadata, nil
+}
+
+func (s *BankAccountBlacklistStore) GetByID(ctx context.Context, id uuid.UUID) (*BankAccountBlacklistDetail, error) {
+	query := `
+		SELECT bl.id, bl.user_id, u.full_name as full_name, u.phone, u.avatar, bl.description, bl.reason
+		FROM bank_blacklist bl
+		LEFT JOIN users u ON u.id = bl.user_id
+		WHERE bl.id = $1
+	`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	var blacklist BankAccountBlacklistDetail
+	err := s.db.QueryRowContext(ctx, query, id).Scan(
+		&blacklist.ID, &blacklist.UserID, &blacklist.UserName, &blacklist.Phone, &blacklist.Avatar, &blacklist.Description, &blacklist.Reason,
+	)
+
+	return &blacklist, err
 }

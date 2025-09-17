@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
 )
@@ -422,6 +423,46 @@ func (app *application) getReportsHandler(w http.ResponseWriter, r *http.Request
 	}
 
 	if err := app.jsonResponseWithMetadata(w, http.StatusOK, report, metadata); err != nil {
+		app.logger.Errorw("json response", "error", err)
+		app.internalServerError(w, r, err)
+		return
+	}
+}
+
+// GetBankAccountBlacklistById godoc
+//
+//	@Summary		Get bank account blacklist by id
+//	@Description	Get a bank account blacklist entry by id
+//	@Tags			bank-account-blacklist
+//	@Accept			json
+//	@Produce		json
+//	@Param			id	path		string	true	"Bank account blacklist id (UUID)"
+//	@Success		200	{object}	store.BankAccountBlacklistDetail
+//	@Security		UserIDHeader
+//	@Router			/v1/bank-account-blacklist/{id} [get]
+func (app *application) getBankAccountBlacklistByIdHandler(w http.ResponseWriter, r *http.Request) {
+	idStr := chi.URLParam(r, "id")
+	if idStr == "" {
+		app.badRequestResponse(w, r, errors.New("id is required"))
+		return
+	}
+
+	id, err := uuid.Parse(idStr)
+	if err != nil {
+		app.badRequestResponse(w, r, errors.New("invalid id format"))
+		return
+	}
+
+	ctx := r.Context()
+
+	blacklist, err := app.store.BankAccountBlacklists.GetByID(ctx, id)
+	if err != nil {
+		app.logger.Errorw("get bank account blacklist by id", "error", err)
+		app.internalServerError(w, r, err)
+		return
+	}
+
+	if err := app.jsonResponse(w, http.StatusOK, blacklist); err != nil {
 		app.logger.Errorw("json response", "error", err)
 		app.internalServerError(w, r, err)
 		return
