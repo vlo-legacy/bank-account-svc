@@ -1,0 +1,271 @@
+definitions:
+  main.AcceptSpamRequestRequest:
+    properties:
+      account_number:
+        maxLength: 50
+        type: string
+      status:
+        type: boolean
+    required:
+    - account_number
+    - status
+    type: object
+  main.CreateAdminBankBlacklistRequest:
+    properties:
+      account_name:
+        maxLength: 255
+        type: string
+      account_number:
+        maxLength: 100
+        type: string
+      account_type:
+        default: personal
+        enum:
+        - personal
+        - business
+        - unknown
+        maxLength: 50
+        type: string
+      bank_id:
+        type: string
+      country_code:
+        maxLength: 10
+        type: string
+      description:
+        maxLength: 1000
+        type: string
+      reason:
+        maxLength: 500
+        type: string
+      user_id:
+        type: string
+    required:
+    - account_name
+    - account_number
+    - bank_id
+    - country_code
+    - user_id
+    type: object
+  main.CreateBankAccountBlacklistSimpleRequest:
+    properties:
+      account_number:
+        maxLength: 100
+        type: string
+      account_type:
+        default: personal
+        enum:
+        - personal
+        - business
+        - unknown
+        maxLength: 50
+        type: string
+      bank_id:
+        type: string
+      country_code:
+        maxLength: 10
+        type: string
+      description:
+        maxLength: 1000
+        type: string
+      reason:
+        maxLength: 500
+        type: string
+    required:
+    - account_number
+    - bank_id
+    - country_code
+    type: object
+  store.BankAccountBlacklist:
+    properties:
+      account_number:
+        type: string
+      bank_id:
+        type: string
+      created_by:
+        type: string
+      id:
+        type: string
+      status:
+        type: integer
+    type: object
+info:
+  contact: {}
+  title: API Documentation
+paths:
+  /health:
+    get:
+      description: Healthcheck endpoint
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: ok
+          schema:
+            type: string
+      summary: Healthcheck
+      tags:
+      - ops
+  /v1/bank-account-blacklist:
+    get:
+      consumes:
+      - application/json
+      description: Get a bank account blacklist entry
+      parameters:
+      - description: Account number to filter by
+        in: query
+        name: account_number
+        type: string
+      - description: Status to filter by (0 or 1)
+        in: query
+        name: status
+        type: integer
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.BankAccountBlacklist'
+      security:
+      - UserIDHeader: []
+      summary: Get bank account blacklist
+      tags:
+      - bank-account-blacklist
+    post:
+      consumes:
+      - multipart/form-data
+      description: Create a new bank account blacklist entry with optional image evidence
+      parameters:
+      - description: Bank ID (UUID)
+        in: formData
+        name: bank_id
+        required: true
+        type: string
+      - description: Country code
+        in: formData
+        name: country_code
+        required: true
+        type: string
+      - description: Account type
+        in: formData
+        name: account_type
+        required: true
+        type: string
+      - description: Account number
+        in: formData
+        name: account_number
+        required: true
+        type: string
+      - description: Reason for blacklisting
+        in: formData
+        name: reason
+        type: string
+      - description: Description of the fraud
+        in: formData
+        name: description
+        type: string
+      - collectionFormat: csv
+        description: Evidence images (multiple files allowed)
+        in: formData
+        items:
+          type: file
+        name: evidence_images
+        type: array
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/store.BankAccountBlacklist'
+      security:
+      - UserIDHeader: []
+      summary: Create bank account blacklist
+      tags:
+      - bank-account-blacklist
+  /v1/bank-account-blacklist/simple:
+    post:
+      consumes:
+      - application/json
+      description: Create a new bank account blacklist entry without evidence
+      parameters:
+      - description: Bank account blacklist payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/main.CreateBankAccountBlacklistSimpleRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/store.BankAccountBlacklist'
+      security:
+      - UserIDHeader: []
+      summary: Create bank account blacklist (simplified)
+      tags:
+      - bank-account-blacklist
+  /v1/cms/bank-account-blacklist/accept-spam:
+    post:
+      consumes:
+      - application/json
+      description: Accept a spam request
+      parameters:
+      - description: Accept spam request payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/main.AcceptSpamRequestRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+      security:
+      - UserIDHeader: []
+      summary: Accept spam request
+      tags:
+      - cms
+  /v1/cms/bank-account-blacklist/admin-create:
+    post:
+      consumes:
+      - application/json
+      description: Create a new bank account blacklist entry by admin with auto-approval
+        and bank account creation
+      parameters:
+      - description: Admin bank blacklist payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/main.CreateAdminBankBlacklistRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/store.BankAccountBlacklist'
+      security:
+      - UserIDHeader: []
+      summary: Create bank account blacklist by admin
+      tags:
+      - cms
+securityDefinitions:
+  UserIDHeader:
+    description: User ID passed via custom header
+    in: header
+    name: X-Identity-Id
+    type: apiKey
+swagger: "2.0"

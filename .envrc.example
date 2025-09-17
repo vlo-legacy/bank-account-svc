@@ -1,0 +1,23 @@
+export ENV=development
+export PORT=4000
+export DB_DSN=
+export REDIS_ADDR=localhost:6379
+export REDIS_ADDRESSES=192.168.24.101:7001
+export REDIS_DB=0
+export REDIS_USERNAME=
+export REDIS_PASSWORD=
+export KAFKA_BROKERS=localhost:9092
+
+# Maximum number of open connections to the database
+export DB_MAX_OPEN_CONNS=30
+# Maximum number of connections in the idle connection pool
+export DB_MAX_IDLE_CONNS=30
+# Maximum amount of time a connection may be idle
+export DB_MAX_IDLE_TIME=900000ms
+# Maximum amount of time a connection may be reused
+# or set to "0" for unlimited lifetime
+export DB_MAX_LIFETIME=3600000ms
+# Maximum duration of a query execution time in milliseconds (Default: 10000ms)
+export QUERY_TIMEOUT_DURATION=10000ms
+
+export FILE_SERVER_URL=https://api6-vlo.osdev.cloud/v1/file

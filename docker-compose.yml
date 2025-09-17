@@ -1,0 +1,47 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres
+    restart: always
+    environment:
+      POSTGRES_DB: socialnetwork
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: adminpassword
+    ports:
+      - '5433:5432'
+    volumes:
+      - postgres:/var/lib/postgresql/data
+  kafka:
+    image: bitnami/kafka:latest
+    restart: always
+    ports:
+      - '9094:9094'
+      - '9095:9095'
+    environment:
+      KAFKA_CFG_NODE_ID: 0
+      KAFKA_CFG_PROCESS_ROLES: controller,broker
+      KAFKA_CFG_CONTROLLER_QUORUM_VOTERS: 0@kafka:9095
+      KAFKA_CFG_LISTENERS: PLAINTEXT://kafka:9094,CONTROLLER://kafka:9095
+      KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9094
+      KAFKA_CFG_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CFG_AUTO_CREATE_TOPICS_ENABLE: "true"
+    volumes:
+      - kafka:/bitnami/kafka
+  redis:
+    image: redis/redis-stack:latest
+    restart: always
+    ports:
+      - '6380:6379'
+      - '8002:8001'
+    volumes:
+      - redis:/data
+
+volumes:
+  postgres:
+    driver: local
+  kafka:
+    driver: local
+  redis:
+    driver: local
