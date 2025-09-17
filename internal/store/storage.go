@@ -44,6 +44,8 @@ type Storage struct {
 		AcceptSpam(ctx context.Context, accountNumber string, status int, updatedBy *uuid.UUID) error
 		GetList(ctx context.Context, userID *uuid.UUID, accountNumber *string, status *int, pg PaginatedQuery) ([]BankAccountBlacklist, Metadata, error)
 		GetListByAdmin(ctx context.Context, accountNumber *string, status *int, pg PaginatedQuery) ([]BankAccountBlacklist, Metadata, error)
+		GetByReportByAccount(ctx context.Context, bankID uuid.UUID, accountNumber string, pg PaginatedQuery) ([]ReportByAccount, Metadata, error)
+		CountReportByAccountNumber(ctx context.Context, bankID uuid.UUID, accountNumber string) (int, error)
 	}
 }
 

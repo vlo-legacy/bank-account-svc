@@ -157,7 +157,7 @@ func (app *application) createBankAccountBlacklistHandler(w http.ResponseWriter,
 		app.logger.Errorw("create bank account blacklist", "error", err)
 		// Check if it's a duplicate report error
 		if errors.Is(err, store.ErrConflict) {
-			app.badRequestResponse(w, r, errors.New("you have already reported this account number"))
+			app.badRequestResponse(w, r, errors.New("you have already reported this account number for this bank"))
 			return
 		}
 		app.internalServerError(w, r, err)
@@ -234,7 +234,7 @@ func (app *application) createBankAccountBlacklistSimpleHandler(w http.ResponseW
 		app.logger.Errorw("create bank account blacklist simple", "error", err)
 		// Check if it's a duplicate report error
 		if errors.Is(err, store.ErrConflict) {
-			app.badRequestResponse(w, r, errors.New("you have already reported this account number"))
+			app.badRequestResponse(w, r, errors.New("you have already reported this account number for this bank"))
 			return
 		}
 		app.internalServerError(w, r, err)
@@ -316,6 +316,112 @@ func (app *application) getBankAccountBlacklistHandler(w http.ResponseWriter, r 
 	}
 
 	if err := app.jsonResponseWithMetadata(w, http.StatusOK, blacklist, metadata); err != nil {
+		app.logger.Errorw("json response", "error", err)
+		app.internalServerError(w, r, err)
+		return
+	}
+}
+
+// GetBankAccountBlacklistById godoc
+//
+//	@Summary		Get bank account blacklist by account number
+//	@Description	Get a bank account blacklist entry by account number
+//	@Tags			bank-account-blacklist
+//	@Accept			json
+//	@Produce		json
+//	@Param			accountNumber	query		string	true	"Bank account blacklist"
+//	@Param			bankId			query		string	true	"Bank ID (UUID)"
+//	@Success		200				{object}	store.BankAccountBlacklist
+//	@Security		UserIDHeader
+//	@Router			/v1/bank-account-blacklist/count [get]
+func (app *application) getCountHandler(w http.ResponseWriter, r *http.Request) {
+	accountNumber := r.URL.Query().Get("accountNumber")
+	if accountNumber == "" {
+		app.badRequestResponse(w, r, errors.New("invalid account number format"))
+		return
+	}
+
+	bankIdStr := r.URL.Query().Get("bankId")
+	if bankIdStr == "" {
+		app.badRequestResponse(w, r, errors.New("bankId query parameter is required"))
+		return
+	}
+
+	bankID, err := uuid.Parse(bankIdStr)
+	if err != nil {
+		app.badRequestResponse(w, r, errors.New("invalid bankId format"))
+		return
+	}
+
+	ctx := r.Context()
+
+	count, err := app.store.BankAccountBlacklists.CountReportByAccountNumber(ctx, bankID, accountNumber)
+	if err != nil {
+		app.logger.Errorw("count report by account number", "error", err)
+		app.internalServerError(w, r, err)
+		return
+	}
+
+	if err := app.jsonResponse(w, http.StatusOK, count); err != nil {
+		app.logger.Errorw("json response", "error", err)
+		app.internalServerError(w, r, err)
+		return
+	}
+}
+
+// GetBankAccountBlacklistReport godoc
+//
+//	@Summary		Get bank account blacklist report
+//	@Description	Get a bank account blacklist report
+//	@Tags			bank-account-blacklist
+//	@Accept			json
+//	@Produce		json
+//	@Param			accountNumber	query		string	true	"Bank account blacklist"
+//	@Param			bankId			query		string	true	"Bank ID (UUID)"
+//	@Param			page			query		int		false	"Page number"
+//	@Param			pageSize		query		int		false	"Page size"
+//	@Success		200				{object}	[]store.ReportByAccount
+//	@Security		UserIDHeader
+//	@Router			/v1/bank-account-blacklist/reports [get]
+func (app *application) getReportsHandler(w http.ResponseWriter, r *http.Request) {
+	accountNumber := r.URL.Query().Get("accountNumber")
+	if accountNumber == "" {
+		app.badRequestResponse(w, r, errors.New("invalid account number format"))
+		return
+	}
+
+	bankIdStr := r.URL.Query().Get("bankId")
+	if bankIdStr == "" {
+		app.badRequestResponse(w, r, errors.New("bankId query parameter is required"))
+		return
+	}
+
+	bankID, err := uuid.Parse(bankIdStr)
+	if err != nil {
+		app.badRequestResponse(w, r, errors.New("invalid bankId format"))
+		return
+	}
+
+	ctx := r.Context()
+
+	pg := store.PaginatedQuery{
+		PageSize: 20,
+		Page:     1,
+	}
+
+	pg, err = pg.Parse(r)
+	if err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+	report, metadata, err := app.store.BankAccountBlacklists.GetByReportByAccount(ctx, bankID, accountNumber, pg)
+	if err != nil {
+		app.logger.Errorw("get bank account blacklist report", "error", err)
+		app.internalServerError(w, r, err)
+		return
+	}
+
+	if err := app.jsonResponseWithMetadata(w, http.StatusOK, report, metadata); err != nil {
 		app.logger.Errorw("json response", "error", err)
 		app.internalServerError(w, r, err)
 		return

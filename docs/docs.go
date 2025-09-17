@@ -166,6 +166,109 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/bank-account-blacklist/count": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Get a bank account blacklist entry by account number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "bank-account-blacklist"
+                ],
+                "summary": "Get bank account blacklist by account number",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bank account blacklist",
+                        "name": "accountNumber",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Bank ID (UUID)",
+                        "name": "bankId",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.BankAccountBlacklist"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/bank-account-blacklist/reports": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Get a bank account blacklist report",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "bank-account-blacklist"
+                ],
+                "summary": "Get bank account blacklist report",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bank account blacklist",
+                        "name": "accountNumber",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Bank ID (UUID)",
+                        "name": "bankId",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/store.ReportByAccount"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/bank-account-blacklist/simple": {
             "post": {
                 "security": [
@@ -212,7 +315,7 @@ const docTemplate = `{
                         "UserIDHeader": []
                     }
                 ],
-                "description": "Get a bank account blacklist entry",
+                "description": "Get a bank account blacklist entry by admin",
                 "consumes": [
                     "application/json"
                 ],
@@ -222,16 +325,31 @@ const docTemplate = `{
                 "tags": [
                     "cms"
                 ],
-                "summary": "Get bank account blacklist",
+                "summary": "Get bank account blacklist by admin",
                 "parameters": [
                     {
-                        "description": "Get bank account blacklist payload",
-                        "name": "payload",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/main.GetBankAccountBlacklistParams"
-                        }
+                        "type": "string",
+                        "description": "Bank account blacklist",
+                        "name": "accountNumber",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Status (0: pending, 1: approved, 2: rejected)",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "pageSize",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -465,22 +583,6 @@ const docTemplate = `{
                 }
             }
         },
-        "main.GetBankAccountBlacklistParams": {
-            "type": "object",
-            "properties": {
-                "account_number": {
-                    "type": "string",
-                    "maxLength": 100
-                },
-                "status": {
-                    "type": "integer",
-                    "enum": [
-                        0,
-                        1
-                    ]
-                }
-            }
-        },
         "store.BankAccountBlacklist": {
             "type": "object",
             "properties": {
@@ -497,6 +599,23 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "id": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "integer"
+                }
+            }
+        },
+        "store.ReportByAccount": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "full_name": {
                     "type": "string"
                 },
                 "status": {

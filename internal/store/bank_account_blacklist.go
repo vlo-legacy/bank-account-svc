@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -16,6 +17,13 @@ type BankAccountBlacklist struct {
 	BankImageURL  string    `json:"bank_image_url"`
 	AccountNumber string    `json:"account_number"`
 	Status        int       `json:"status"`
+}
+
+type ReportByAccount struct {
+	FullName  string    `json:"full_name"`
+	Avatar    string    `json:"avatar"`
+	Status    int       `json:"status"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type BankAccountBlacklistResponse struct {
@@ -48,8 +56,8 @@ type BankAccountBlacklistStore struct {
 }
 
 func (s *BankAccountBlacklistStore) Create(ctx context.Context, req *BankAccountBlacklistCreateRequest) (*BankAccountBlacklistResponse, error) {
-	// Check if user already reported this account number
-	exists, err := s.HasUserReportedAccount(ctx, req.UserID, req.AccountNumber)
+	// Check if user already reported this account number for this specific bank
+	exists, err := s.HasUserReportedAccount(ctx, req.UserID, req.BankID, req.AccountNumber)
 	if err != nil {
 		return nil, fmt.Errorf("check user report duplicate: %w", err)
 	}
@@ -73,12 +81,12 @@ func (s *BankAccountBlacklistStore) Create(ctx context.Context, req *BankAccount
 	return &blacklist, err
 }
 
-// HasUserReportedAccount checks if a user has already reported a specific account number
-func (s *BankAccountBlacklistStore) HasUserReportedAccount(ctx context.Context, userID uuid.UUID, accountNumber string) (bool, error) {
+// HasUserReportedAccount checks if a user has already reported a specific account number from a specific bank
+func (s *BankAccountBlacklistStore) HasUserReportedAccount(ctx context.Context, userID uuid.UUID, bankID uuid.UUID, accountNumber string) (bool, error) {
 	query := `
 		SELECT EXISTS(
 			SELECT 1 FROM bank_blacklist 
-			WHERE user_id = $1 AND account_number = $2 AND status != -1
+			WHERE user_id = $1 AND bank_id = $2 AND account_number = $3 AND status != -1
 		)
 	`
 
@@ -86,7 +94,7 @@ func (s *BankAccountBlacklistStore) HasUserReportedAccount(ctx context.Context, 
 	defer cancel()
 
 	var exists bool
-	err := s.db.QueryRowContext(ctx, query, userID, accountNumber).Scan(&exists)
+	err := s.db.QueryRowContext(ctx, query, userID, bankID, accountNumber).Scan(&exists)
 	if err != nil {
 		return false, fmt.Errorf("check user reported account: %w", err)
 	}
@@ -190,6 +198,7 @@ func (s *BankAccountBlacklistStore) GetListByAdmin(ctx context.Context, accountN
 		SELECT COUNT(*) OVER(), bl.id, bank.id, bank.name as bank_name, bank.image_url as bank_image_url, bl.account_number, bl.status
 		FROM bank_blacklist bl
 		LEFT JOIN bank ON bank.id = bl.bank_id
+		WHERE 1=1 %s
 		ORDER BY bl.created_at DESC
 		LIMIT $1 OFFSET $2
 	`
@@ -222,4 +231,60 @@ func (s *BankAccountBlacklistStore) GetListByAdmin(ctx context.Context, accountN
 
 	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
 	return blacklist, metadata, nil
+}
+
+func (s *BankAccountBlacklistStore) CountReportByAccountNumber(ctx context.Context, bankID uuid.UUID, accountNumber string) (int, error) {
+	query := `
+		SELECT COUNT(*) FROM bank_blacklist WHERE bank_id = $1 AND account_number = $2 AND status != -1
+	`
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	var count int
+	err := s.db.QueryRowContext(ctx, query, bankID, accountNumber).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("count report by account number: %w", err)
+	}
+
+	return count, nil
+}
+
+func (s *BankAccountBlacklistStore) GetByReportByAccount(ctx context.Context, bankID uuid.UUID, accountNumber string, pg PaginatedQuery) ([]ReportByAccount, Metadata, error) {
+	query := `
+		SELECT COUNT(*) OVER(), users.full_name, users.avatar, bank_blacklist.status, bank_blacklist.created_at
+		FROM bank_blacklist
+		LEFT JOIN users ON users.id = bank_blacklist.user_id
+		WHERE bank_blacklist.bank_id = $1 AND bank_blacklist.account_number = $2 AND bank_blacklist.status != -1
+		ORDER BY bank_blacklist.created_at DESC
+		LIMIT $3 OFFSET $4
+	`
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	rows, err := s.db.QueryContext(ctx, query, bankID, accountNumber, pg.limit(), pg.offset())
+	if err != nil {
+		return nil, Metadata{}, fmt.Errorf("get bank account blacklist list: %w", err)
+	}
+	defer rows.Close()
+
+	var totalRecords int
+	report := []ReportByAccount{}
+
+	for rows.Next() {
+		var r ReportByAccount
+		if err := rows.Scan(&totalRecords, &r.FullName, &r.Avatar, &r.Status, &r.CreatedAt); err != nil {
+			return nil, Metadata{}, fmt.Errorf("scan report by account: %w", err)
+		}
+		if r.Avatar != "" {
+			r.Avatar = GetFileURL(r.Avatar)
+		}
+		report = append(report, r)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, Metadata{}, fmt.Errorf("rows error: %w", err)
+	}
+
+	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
+	return report, metadata, nil
 }

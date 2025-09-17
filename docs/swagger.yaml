@@ -79,17 +79,6 @@ definitions:
     - bank_id
     - country_code
     type: object
-  main.GetBankAccountBlacklistParams:
-    properties:
-      account_number:
-        maxLength: 100
-        type: string
-      status:
-        enum:
-        - 0
-        - 1
-        type: integer
-    type: object
   store.BankAccountBlacklist:
     properties:
       account_number:
@@ -101,6 +90,17 @@ definitions:
       bank_name:
         type: string
       id:
+        type: string
+      status:
+        type: integer
+    type: object
+  store.ReportByAccount:
+    properties:
+      avatar:
+        type: string
+      created_at:
+        type: string
+      full_name:
         type: string
       status:
         type: integer
@@ -207,6 +207,72 @@ paths:
       summary: Create bank account blacklist
       tags:
       - bank-account-blacklist
+  /v1/bank-account-blacklist/count:
+    get:
+      consumes:
+      - application/json
+      description: Get a bank account blacklist entry by account number
+      parameters:
+      - description: Bank account blacklist
+        in: query
+        name: accountNumber
+        required: true
+        type: string
+      - description: Bank ID (UUID)
+        in: query
+        name: bankId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.BankAccountBlacklist'
+      security:
+      - UserIDHeader: []
+      summary: Get bank account blacklist by account number
+      tags:
+      - bank-account-blacklist
+  /v1/bank-account-blacklist/reports:
+    get:
+      consumes:
+      - application/json
+      description: Get a bank account blacklist report
+      parameters:
+      - description: Bank account blacklist
+        in: query
+        name: accountNumber
+        required: true
+        type: string
+      - description: Bank ID (UUID)
+        in: query
+        name: bankId
+        required: true
+        type: string
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/store.ReportByAccount'
+            type: array
+      security:
+      - UserIDHeader: []
+      summary: Get bank account blacklist report
+      tags:
+      - bank-account-blacklist
   /v1/bank-account-blacklist/simple:
     post:
       consumes:
@@ -235,14 +301,24 @@ paths:
     get:
       consumes:
       - application/json
-      description: Get a bank account blacklist entry
+      description: Get a bank account blacklist entry by admin
       parameters:
-      - description: Get bank account blacklist payload
-        in: body
-        name: payload
-        required: true
-        schema:
-          $ref: '#/definitions/main.GetBankAccountBlacklistParams'
+      - description: Bank account blacklist
+        in: query
+        name: accountNumber
+        type: string
+      - description: 'Status (0: pending, 1: approved, 2: rejected)'
+        in: query
+        name: status
+        type: integer
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: pageSize
+        type: integer
       produces:
       - application/json
       responses:
@@ -252,7 +328,7 @@ paths:
             $ref: '#/definitions/store.BankAccountBlacklist'
       security:
       - UserIDHeader: []
-      summary: Get bank account blacklist
+      summary: Get bank account blacklist by admin
       tags:
       - cms
   /v1/cms/bank-account-blacklist/accept-spam:

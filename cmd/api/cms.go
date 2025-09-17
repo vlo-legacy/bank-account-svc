@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"net/http"
+	"strconv"
 
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
 
@@ -197,7 +198,7 @@ func (app *application) createAdminBankBlacklistHandler(w http.ResponseWriter, r
 		app.logger.Errorw("create bank account blacklist admin", "error", err)
 		// Check if it's a duplicate report error
 		if errors.Is(err, store.ErrConflict) {
-			app.badRequestResponse(w, r, errors.New("this admin user has already reported this account number"))
+			app.badRequestResponse(w, r, errors.New("this admin user has already reported this account number for this bank"))
 			return
 		}
 		app.internalServerError(w, r, err)
@@ -227,24 +228,24 @@ func (app *application) createAdminBankBlacklistHandler(w http.ResponseWriter, r
 
 // GetBankAccountBlacklist godoc
 //
-//	@Summary		Get bank account blacklist
-//	@Description	Get a bank account blacklist entry
+//	@Summary		Get bank account blacklist by admin
+//	@Description	Get a bank account blacklist entry by admin
 //	@Tags			cms
 //	@Accept			json
 //	@Produce		json
-//	@Param			payload	body		GetBankAccountBlacklistParams	true	"Get bank account blacklist payload"
-//	@Success		200		{object}	store.BankAccountBlacklist
+//	@Param			accountNumber	query		string	false	"Bank account blacklist"
+//	@Param			status			query		int		false	"Status (0: pending, 1: approved, 2: rejected)"
+//	@Param			page			query		int		false	"Page number"
+//	@Param			pageSize		query		int		false	"Page size"
+//	@Success		200				{object}	store.BankAccountBlacklist
 //	@Security		UserIDHeader
 //	@Router			/v1/cms/bank-account-blacklist [get]
 func (app *application) getBankAccountBlacklistCmsHandler(w http.ResponseWriter, r *http.Request) {
-	var payload GetBankAccountBlacklistParams
-	if err := readJSON(w, r, &payload); err != nil {
-		app.badRequestResponse(w, r, err)
-		return
-	}
+	accountNumber := r.URL.Query().Get("accountNumber")
+	status := r.URL.Query().Get("status")
 
-	if err := Validate.Struct(payload); err != nil {
-		app.badRequestResponse(w, r, err)
+	if len(status) > 0 && status != "0" && status != "1" && status != "2" {
+		app.badRequestResponse(w, r, errors.New("invalid status value, must be 0 or 1 or 2"))
 		return
 	}
 
@@ -255,7 +256,17 @@ func (app *application) getBankAccountBlacklistCmsHandler(w http.ResponseWriter,
 		Page:     1,
 	}
 
-	blacklist, metadata, err := app.store.BankAccountBlacklists.GetListByAdmin(ctx, payload.AccountNumber, payload.Status, pg)
+	var statusInt *int = nil
+	if len(status) > 0 {
+		atoiStatus, err := strconv.Atoi(status)
+		if err != nil {
+			app.badRequestResponse(w, r, errors.New("invalid status value, must be 0 or 1 or 2"))
+			return
+		}
+		statusInt = &atoiStatus
+	}
+
+	blacklist, metadata, err := app.store.BankAccountBlacklists.GetListByAdmin(ctx, &accountNumber, statusInt, pg)
 	if err != nil {
 		app.internalServerError(w, r, err)
 		return
