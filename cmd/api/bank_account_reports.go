@@ -16,6 +16,7 @@ type CreateBankAccountBlacklistSimpleRequest struct {
 	BankID        string  `json:"bank_id" validate:"required,uuid"`
 	CountryCode   string  `json:"country_code" validate:"required,max=10"`
 	AccountType   *string `json:"account_type" validate:"omitempty,oneof=0 1 2" default:"0"`
+	AccountName   *string `json:"account_name" validate:"omitempty,max=255"`
 	AccountNumber string  `json:"account_number" validate:"required,max=100"`
 	Reason        *string `json:"reason,omitempty" validate:"omitempty,max=500"`
 	Description   *string `json:"description,omitempty" validate:"omitempty,max=1000"`
@@ -35,7 +36,7 @@ type GetBankAccountBlacklistParams struct {
 //	@Produce		json
 //	@Param			bank_id			formData	string	true	"Bank ID (UUID)"
 //	@Param			country_code	formData	string	true	"Country code"
-//	@Param			account_type	formData	int		true	"Account type"
+//	@Param			account_type	formData	int		false	"Account type"
 //	@Param			account_number	formData	string	true	"Account number"
 //	@Param			reason			formData	string	false	"Reason for blacklisting"
 //	@Param			description		formData	string	false	"Description of the fraud"
@@ -207,6 +208,7 @@ func (app *application) createBankAccountBlacklistSimpleHandler(w http.ResponseW
 		BankID:        bankID,
 		CountryCode:   payload.CountryCode,
 		AccountType:   accountTypeInt,
+		AccountName:   payload.AccountName,
 		AccountNumber: payload.AccountNumber,
 		UserID:        userID,
 		CreatedBy:     &userID,

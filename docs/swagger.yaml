@@ -44,6 +44,9 @@ definitions:
     type: object
   main.CreateBankAccountBlacklistSimpleRequest:
     properties:
+      account_name:
+        maxLength: 255
+        type: string
       account_number:
         maxLength: 100
         type: string
@@ -154,7 +157,6 @@ paths:
       - description: Account type
         in: formData
         name: account_type
-        required: true
         type: integer
       - description: Account number
         in: formData

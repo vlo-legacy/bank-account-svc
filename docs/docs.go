@@ -124,8 +124,7 @@ const docTemplate = `{
                         "type": "integer",
                         "description": "Account type",
                         "name": "account_type",
-                        "in": "formData",
-                        "required": true
+                        "in": "formData"
                     },
                     {
                         "type": "string",
@@ -386,6 +385,10 @@ const docTemplate = `{
                 "country_code"
             ],
             "properties": {
+                "account_name": {
+                    "type": "string",
+                    "maxLength": 255
+                },
                 "account_number": {
                     "type": "string",
                     "maxLength": 100

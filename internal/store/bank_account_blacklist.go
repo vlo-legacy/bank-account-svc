@@ -21,6 +21,7 @@ type BankAccountBlacklist struct {
 type BankAccountBlacklistResponse struct {
 	ID            uuid.UUID `json:"id"`
 	AccountNumber string    `json:"account_number"`
+	AccountName   string    `json:"account_name"`
 	Status        int       `json:"status"`
 }
 
@@ -28,6 +29,7 @@ type BankAccountBlacklistCreateRequest struct {
 	BankID        uuid.UUID  `json:"bank_id" binding:"required"`
 	CountryCode   string     `json:"country_code" binding:"required"`
 	AccountType   int        `json:"account_type" binding:"required"`
+	AccountName   *string    `json:"account_name,omitempty"`
 	AccountNumber string     `json:"account_number" binding:"required"`
 	UserID        uuid.UUID  `json:"user_id" binding:"required"`
 	Reason        *string    `json:"reason,omitempty"`
@@ -47,18 +49,18 @@ type BankAccountBlacklistStore struct {
 
 func (s *BankAccountBlacklistStore) Create(ctx context.Context, req *BankAccountBlacklistCreateRequest) (*BankAccountBlacklistResponse, error) {
 	query := `
-		INSERT INTO bank_blacklist (bank_id, country_code, account_type, account_number, user_id, reason, description, evidence, created_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-		RETURNING id, account_number, status
+		INSERT INTO bank_blacklist (bank_id, country_code, account_type, account_name, account_number, user_id, reason, description, evidence, created_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		RETURNING id, account_number, account_name, status
 	`
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
-	row := s.db.QueryRowContext(ctx, query, req.BankID, req.CountryCode, req.AccountType, req.AccountNumber, req.UserID, req.Reason, req.Description, req.Evidence, req.CreatedBy)
+	row := s.db.QueryRowContext(ctx, query, req.BankID, req.CountryCode, req.AccountType, req.AccountName, req.AccountNumber, req.UserID, req.Reason, req.Description, req.Evidence, req.CreatedBy)
 
 	var blacklist BankAccountBlacklistResponse
-	err := row.Scan(&blacklist.ID, &blacklist.AccountNumber, &blacklist.Status)
+	err := row.Scan(&blacklist.ID, &blacklist.AccountNumber, &blacklist.AccountName, &blacklist.Status)
 	return &blacklist, err
 }
 

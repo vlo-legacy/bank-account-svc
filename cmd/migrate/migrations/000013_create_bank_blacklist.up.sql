@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS bank_blacklist (
   bank_id UUID NOT NULL,
   country_code VARCHAR(5) NOT NULL,
   account_type SMALLINT NOT NULL DEFAULT 0 CHECK (account_type IN (0, 1, 2)),
+  account_name VARCHAR(255),
   account_number VARCHAR(50) NOT NULL,
   user_id UUID NOT NULL,
   reason TEXT,
@@ -31,7 +32,6 @@ CREATE INDEX IF NOT EXISTS idx_bank_blacklist_user_id ON bank_blacklist(user_id)
 CREATE INDEX IF NOT EXISTS idx_bank_blacklist_status ON bank_blacklist(status);
 CREATE INDEX IF NOT EXISTS idx_bank_blacklist_country_code ON bank_blacklist(country_code);
 CREATE INDEX IF NOT EXISTS idx_bank_blacklist_account_type ON bank_blacklist(account_type);
-CREATE INDEX IF NOT EXISTS idx_bank_blacklist_created_at ON bank_blacklist(created_at);
 
 -- Composite indexes for common queries
 CREATE INDEX IF NOT EXISTS idx_bank_blacklist_bank_country ON bank_blacklist(bank_id, country_code);
