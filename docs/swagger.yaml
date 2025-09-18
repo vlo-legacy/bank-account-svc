@@ -275,7 +275,10 @@ paths:
       - description: Bank ID (UUID)
         in: query
         name: bankId
-        required: true
+        type: string
+      - description: Bank Code
+        in: query
+        name: bankCode
         type: string
       produces:
       - application/json
@@ -303,7 +306,10 @@ paths:
       - description: Bank ID (UUID)
         in: query
         name: bankId
-        required: true
+        type: string
+      - description: Bank Code
+        in: query
+        name: bankCode
         type: string
       - description: Page number
         in: query

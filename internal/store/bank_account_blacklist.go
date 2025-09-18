@@ -261,15 +261,18 @@ func (s *BankAccountBlacklistStore) GetListByAdmin(ctx context.Context, accountN
 	return blacklist, metadata, nil
 }
 
-func (s *BankAccountBlacklistStore) CountReportByAccountNumber(ctx context.Context, bankID uuid.UUID, accountNumber string) (int, error) {
+func (s *BankAccountBlacklistStore) CountReportByAccountNumber(ctx context.Context, bankID *uuid.UUID, accountNumber string, bankCode *string) (int, error) {
 	query := `
-		SELECT COUNT(*) FROM bank_blacklist WHERE bank_id = $1 AND account_number = $2 AND status != -1
+		SELECT COUNT(*) 
+		FROM bank_blacklist bl
+		LEFT JOIN bank ON bank.id = bl.bank_id 
+		WHERE bl.account_number = $2 AND bl.status != -1 AND (bl.bank_id = $1 OR bank.code = $3)
 	`
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
 	var count int
-	err := s.db.QueryRowContext(ctx, query, bankID, accountNumber).Scan(&count)
+	err := s.db.QueryRowContext(ctx, query, bankID, accountNumber, bankCode).Scan(&count)
 	if err != nil {
 		return 0, fmt.Errorf("count report by account number: %w", err)
 	}
@@ -277,12 +280,13 @@ func (s *BankAccountBlacklistStore) CountReportByAccountNumber(ctx context.Conte
 	return count, nil
 }
 
-func (s *BankAccountBlacklistStore) GetByReportByAccount(ctx context.Context, bankID uuid.UUID, accountNumber string, pg PaginatedQuery) ([]ReportByAccount, Metadata, error) {
+func (s *BankAccountBlacklistStore) GetByReportByAccount(ctx context.Context, bankID *uuid.UUID, bankCode *string, accountNumber string, pg PaginatedQuery) ([]ReportByAccount, Metadata, error) {
 	query := `
 		SELECT COUNT(*) OVER(), bl.user_id, users.full_name, users.phone, users.avatar, bl.status, bl.created_at, bl.description
 		FROM bank_blacklist bl
 		LEFT JOIN users ON users.id = bl.user_id
-		WHERE bl.bank_id = $1 AND bl.account_number = $2 AND bl.status != -1
+		LEFT JOIN bank b on b.id = bl.bank_id
+		WHERE bl.account_number = $2 AND bl.status != -1 AND (bl.bank_id = $1 OR b.code = $3)
 		ORDER BY bl.created_at DESC
 		LIMIT $3 OFFSET $4
 	`
