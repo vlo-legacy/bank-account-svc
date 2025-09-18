@@ -1,132 +1,87 @@
 package main
 
-// import (
-// 	"context"
-// 	"encoding/json"
-// 	"fmt"
-// 	"time"
+import (
+	"context"
+	"encoding/json"
+	"fmt"
 
-// 	"github.com/google/uuid"
-// 	"github.com/segmentio/kafka-go"
-// 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/consts"
-// 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
-// )
+	"github.com/google/uuid"
+	"github.com/segmentio/kafka-go"
+	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
+)
 
-// type PhoneSearchEvent struct {
-// 	Phone      string    `json:"phone" validate:"required,e164"`
-// 	UserId     string    `json:"userId" validate:"required,uuid4"`
-// 	Timestamp  time.Time `json:"timestamp" validate:"required"`
-// 	SearchType string    `json:"searchType" validate:"required,oneof=manual auto"`
-// }
+type UserData struct {
+	ID       string  `json:"id" validate:"required,uuid4"`
+	FullName string  `json:"full_name" validate:"required"`
+	Avatar   *string `json:"avatar" validate:"omitempty"`
+	Phone    string  `json:"phone" validate:"required"`
+	State    string  `json:"state" validate:"required,oneof=active inactive"`
+}
 
-// func (app *application) handlePhoneSearchMessage(ctx context.Context, m kafka.Message) error {
-// 	var event PhoneSearchEvent
-// 	if err := json.Unmarshal(m.Value, &event); err != nil {
-// 		return fmt.Errorf("invalid phone search event: %w", err)
-// 	}
+type SyncUsersEventPayload struct {
+	Before *UserData `json:"before"`
+	After  *UserData `json:"after"`
+	Op     string    `json:"op"` // "c", "u", "d"
+}
 
-// 	if err := Validate.Struct(event); err != nil {
-// 		return fmt.Errorf("phone search event validation failed: %w", err)
-// 	}
+func (app *application) handleSyncUsers(ctx context.Context, m kafka.Message) error {
+	var wrapper struct {
+		Payload SyncUsersEventPayload `json:"payload"`
+	}
 
-// 	// For manual search
-// 	if event.SearchType == "manual" {
-// 		search := &store.PhoneSearch{
-// 			ID:             uuid.New(),
-// 			Phone:          event.Phone,
-// 			SearcherUserID: uuid.MustParse(event.UserId),
-// 			SearchedAt:     event.Timestamp,
-// 		}
+	if err := json.Unmarshal(m.Value, &wrapper); err != nil {
+		app.logger.Errorf("failed to parse Kafka message: %v", err)
+		return err
+	}
 
-// 		if err := app.store.PhoneSearches.Upsert(ctx, search); err != nil {
-// 			return fmt.Errorf("failed to store phone search: %w", err)
-// 		}
+	// Validate the payload structure (op field is required)
+	if err := Validate.Var(wrapper.Payload.Op, "required,oneof=c u d"); err != nil {
+		return fmt.Errorf("sync users event validation failed: %w", err)
+	}
 
-// 		dedupKey := fmt.Sprintf("recompute:search:%s", event.Phone)
-// 		ttl := 5 * time.Minute
+	// Validate After field only if it's not nil
+	if wrapper.Payload.After != nil {
+		if err := Validate.Struct(wrapper.Payload.After); err != nil {
+			return fmt.Errorf("sync users event validation failed: %w", err)
+		}
+	}
 
-// 		set, err := app.redisCluster.SetNX(ctx, dedupKey, 1, ttl).Result()
-// 		if err != nil {
-// 			app.logger.Errorw("failed redis dedup for recompute", "phone", event.Phone, "err", err)
-// 		} else if set {
-// 			app.queueSpamScoreRecompute(event.Phone)
-// 		}
+	switch wrapper.Payload.Op {
+	case "c", "u":
+		if wrapper.Payload.After == nil {
+			app.logger.Warnf("op=%s but after is nil", wrapper.Payload.Op)
+			return nil
+		}
 
-// 		app.logger.Infof("Phone search recorded: %+v", search)
-// 		return nil
-// 	}
+		afterData := wrapper.Payload.After
 
-// 	// For call (auto search)
-// 	if err := app.store.CallVolume.AddCall(ctx, event.Phone, event.Timestamp); err != nil {
-// 		return fmt.Errorf("failed to add call: %w", err)
-// 	}
+		err := app.store.Users.CreateOrUpdate(ctx, &store.User{
+			ID:       uuid.MustParse(afterData.ID),
+			FullName: afterData.FullName,
+			Avatar:   afterData.Avatar,
+			Phone:    afterData.Phone,
+			State:    afterData.State,
+		})
+		if err != nil {
+			return fmt.Errorf("failed to create or update user: %w", err)
+		}
+		// else {
+		// 	app.logger.Infow("created or updated user", "userID", afterData.ID)
+		// }
 
-// 	return nil
-// }
+	case "d":
+		if wrapper.Payload.Before == nil {
+			app.logger.Warn("op=d but before is nil")
+			return nil
+		}
 
-// func (app *application) handleRecomputeScoreMessage(ctx context.Context, m kafka.Message) error {
-// 	var payload struct {
-// 		Phone string `json:"phone" validate:"required,e164"`
-// 	}
+		err := app.store.Users.Delete(ctx, uuid.MustParse(wrapper.Payload.Before.ID))
+		if err != nil {
+			return err
+		} else {
+			app.logger.Infow("deleted user", "userID", wrapper.Payload.Before.ID)
+		}
+	}
 
-// 	if err := json.Unmarshal(m.Value, &payload); err != nil {
-// 		return fmt.Errorf("invalid recompute event: %w", err)
-// 	}
-
-// 	if err := Validate.Struct(payload); err != nil {
-// 		return fmt.Errorf("recompute event validation failed: %w", err)
-// 	}
-
-// 	prevScore, err := app.store.PhoneSpamScore.GetByPhoneNumber(ctx, payload.Phone)
-// 	if err != nil {
-// 		return fmt.Errorf("get previous score failed: %w", err)
-// 	}
-// 	prevClass := classifyScore(prevScore.Score)
-
-// 	score, err := app.store.PhoneSpamScore.RecomputeAndUpsert(ctx, payload.Phone)
-// 	if err != nil {
-// 		return fmt.Errorf("failed to recompute score for phone %s: %w", payload.Phone, err)
-// 	}
-// 	newClass := classifyScore(score.Score)
-
-// 	app.logger.Infof("Recomputed spam score for %s: %+v", payload.Phone, score)
-
-// 	if prevClass == newClass {
-// 		return nil
-// 	}
-
-// 	hasManualLabel, err := app.store.SpamModerations.Exists(ctx, payload.Phone)
-// 	if err != nil {
-// 		return fmt.Errorf("failed to check for existing label: %w", err)
-// 	}
-// 	if hasManualLabel {
-// 		app.logger.Infof("Already have a manual label for %s", payload.Phone)
-// 		return nil
-// 	}
-
-// 	evt := map[string]any{
-// 		"phoneNumber":    score.Phone,
-// 		"spamScore":      score.Score,
-// 		"classification": newClass,
-// 		"updatedAt":      score.UpdatedAt,
-// 	}
-// 	b, _ := json.Marshal(evt)
-
-// 	err = app.kafkaWriter.WriteMessages(ctx, kafka.Message{
-// 		Key:   []byte(score.Phone),
-// 		Value: b,
-// 		Topic: consts.PHONE_CLASSIFICATION_CHANGED_TOPIC,
-// 	})
-// 	if err != nil {
-// 		app.logger.Errorw("failed to emit classification change", "err", err)
-// 	} else {
-// 		app.logger.Infow("classification changed", "phone", score.Phone, "from", prevClass, "to", newClass)
-// 	}
-
-// 	return nil
-// }
-
-// func (app *application) handleKafkaMessage(ctx context.Context, m kafka.Message) error {
-// 	app.logger.Infof("message at offset %d: %s = %s", m.Offset, string(m.Key), string(m.Value))
-// 	return nil
-// }
+	return nil
+}
