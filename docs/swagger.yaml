@@ -122,10 +122,14 @@ definitions:
         type: string
       created_at:
         type: string
+      description:
+        type: string
       full_name:
         type: string
       status:
         type: integer
+      user_id_reported:
+        type: string
     type: object
 info:
   contact: {}
@@ -215,11 +219,6 @@ paths:
       - description: Bank ID (UUID)
         in: query
         name: bankId
-        required: true
-        type: string
-      - description: ID (UUID)
-        in: query
-        name: id
         required: true
         type: string
       produces:

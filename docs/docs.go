@@ -121,13 +121,6 @@ const docTemplate = `{
                         "name": "bankId",
                         "in": "query",
                         "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "ID (UUID)",
-                        "name": "id",
-                        "in": "query",
-                        "required": true
                     }
                 ],
                 "responses": {
@@ -630,11 +623,17 @@ const docTemplate = `{
                 "created_at": {
                     "type": "string"
                 },
+                "description": {
+                    "type": "string"
+                },
                 "full_name": {
                     "type": "string"
                 },
                 "status": {
                     "type": "integer"
+                },
+                "user_id_reported": {
+                    "type": "string"
                 }
             }
         }

@@ -33,6 +33,14 @@ const (
 	ACCOUNT_TYPE_UNKNOWN
 )
 
+const (
+	CLASSIFICATION_NORMAL = iota
+	CLASSIFICATION_SPAM
+	CLASSIFICATION_SCAM
+	CLASSIFICATION_WARNING
+	CLASSIFICATION_ETC
+)
+
 func (app *application) createBankAccountBlacklistHandler(w http.ResponseWriter, r *http.Request) {
 	// Parse multipart form (32MB max)
 	err := r.ParseMultipartForm(32 << 20)
@@ -217,6 +225,32 @@ func (app *application) createBankAccountBlacklistSimpleHandler(w http.ResponseW
 		return
 	}
 
+	app.logger.Infow("create bank account blacklist simple", "blacklist", blacklist)
+
+	existsBankAccount, err := app.store.BankAccounts.Exists(ctx, payload.AccountNumber)
+	if err != nil {
+		app.logger.Errorw("check bank account exists", "error", err)
+		app.internalServerError(w, r, err)
+		return
+	}
+
+	if !existsBankAccount {
+		_, err = app.store.BankAccounts.Create(ctx, &store.BankAccountCreateRequest{
+			AccountNumber:  payload.AccountNumber,
+			BankID:         bankID,
+			CountryCode:    payload.CountryCode,
+			AccountName:    payload.AccountName,
+			TypeEnum:       ACCOUNT_TYPE_UNKNOWN,
+			Classification: CLASSIFICATION_NORMAL,
+			Verified:       false,
+		})
+		if err != nil {
+			app.logger.Errorw("create bank account", "error", err)
+			app.internalServerError(w, r, err)
+			return
+		}
+	}
+
 	if err := app.jsonResponse(w, http.StatusCreated, blacklist); err != nil {
 		app.logger.Errorw("json response", "error", err)
 		app.internalServerError(w, r, err)
@@ -307,7 +341,6 @@ func (app *application) getBankAccountBlacklistHandler(w http.ResponseWriter, r 
 //	@Produce		json
 //	@Param			accountNumber	query		string	true	"Bank account blacklist"
 //	@Param			bankId			query		string	true	"Bank ID (UUID)"
-//	@Param			id				query		string	true	"ID (UUID)"
 //	@Success		200				{object}	store.BankAccountBlacklist
 //	@Security		UserIDHeader
 //	@Router			/v1/bank-account/count [get]
@@ -324,18 +357,6 @@ func (app *application) getCountHandler(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	idStr := r.URL.Query().Get("id")
-	if idStr == "" {
-		app.badRequestResponse(w, r, errors.New("id query parameter is required"))
-		return
-	}
-
-	id, err := uuid.Parse(idStr)
-	if err != nil {
-		app.badRequestResponse(w, r, errors.New("invalid id format"))
-		return
-	}
-
 	bankID, err := uuid.Parse(bankIdStr)
 	if err != nil {
 		app.badRequestResponse(w, r, errors.New("invalid bankId format"))
@@ -344,7 +365,7 @@ func (app *application) getCountHandler(w http.ResponseWriter, r *http.Request) 
 
 	ctx := r.Context()
 
-	count, err := app.store.BankAccountBlacklists.CountReportByAccountNumber(ctx, bankID, accountNumber, id)
+	count, err := app.store.BankAccountBlacklists.CountReportByAccountNumber(ctx, bankID, accountNumber)
 	if err != nil {
 		app.logger.Errorw("count report by account number", "error", err)
 		app.internalServerError(w, r, err)
