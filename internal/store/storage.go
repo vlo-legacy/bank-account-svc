@@ -19,6 +19,8 @@ var (
 type Storage struct {
 	Users interface {
 		GetByID(context.Context, uuid.UUID) (*User, error)
+		CreateOrUpdate(ctx context.Context, user *User) error
+		Delete(ctx context.Context, userID uuid.UUID) error
 	}
 	Banks interface {
 		Create(ctx context.Context, req *BankCreateRequest) (*Bank, error)
