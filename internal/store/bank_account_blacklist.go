@@ -27,9 +27,9 @@ type BankAccountBlacklistDetail struct {
 	UserID      uuid.UUID `json:"user_id"`
 	UserName    string    `json:"user_name"`
 	Phone       string    `json:"phone"`
-	Avatar      string    `json:"avatar"`
-	Description string    `json:"description"`
-	Reason      string    `json:"reason"`
+	Avatar      *string   `json:"avatar"`
+	Description *string   `json:"description"`
+	Reason      *string   `json:"reason"`
 }
 
 type ReportByAccount struct {
@@ -208,10 +208,9 @@ func (s *BankAccountBlacklistStore) GetListByAdmin(ctx context.Context, accountN
 	}
 
 	query := `
-		SELECT COUNT(*) OVER(), bl.id, bank.id, bank.name as bank_name, bank.code as bank_code, bl.account_number, bl.account_name, bl.status, bl.created_at, bl.user_id, u.full_name as user_name
+		SELECT COUNT(*) OVER(), bl.id, bank.id, bank.name as bank_name, bank.code as bank_code, bl.account_number, bl.account_name, bl.status, bl.created_at
 		FROM bank_blacklist bl
 		LEFT JOIN bank ON bank.id = bl.bank_id
-		LEFT JOIN users u ON u.id = bl.user_id
 		WHERE 1=1 %s
 		ORDER BY bl.created_at DESC
 		LIMIT $1 OFFSET $2
@@ -318,6 +317,11 @@ func (s *BankAccountBlacklistStore) GetByID(ctx context.Context, id uuid.UUID) (
 	err := s.db.QueryRowContext(ctx, query, id).Scan(
 		&blacklist.ID, &blacklist.UserID, &blacklist.UserName, &blacklist.Phone, &blacklist.Avatar, &blacklist.Description, &blacklist.Reason,
 	)
+
+	if blacklist.Avatar != nil {
+		avatar := GetFileURL(*blacklist.Avatar)
+		blacklist.Avatar = &avatar
+	}
 
 	return &blacklist, err
 }
