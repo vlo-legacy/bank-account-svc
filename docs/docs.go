@@ -87,83 +87,6 @@ const docTemplate = `{
                         }
                     }
                 }
-            },
-            "post": {
-                "security": [
-                    {
-                        "UserIDHeader": []
-                    }
-                ],
-                "description": "Create a new bank account entry with optional image evidence",
-                "consumes": [
-                    "multipart/form-data"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "bank-account"
-                ],
-                "summary": "Create bank account",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Bank ID (UUID)",
-                        "name": "bank_id",
-                        "in": "formData",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Country code",
-                        "name": "country_code",
-                        "in": "formData",
-                        "required": true
-                    },
-                    {
-                        "type": "integer",
-                        "description": "Account type",
-                        "name": "account_type",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Account number",
-                        "name": "account_number",
-                        "in": "formData",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Reason for blacklisting",
-                        "name": "reason",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Description of the fraud",
-                        "name": "description",
-                        "in": "formData"
-                    },
-                    {
-                        "type": "array",
-                        "items": {
-                            "type": "file"
-                        },
-                        "collectionFormat": "csv",
-                        "description": "Evidence images (multiple files allowed)",
-                        "name": "evidence_images",
-                        "in": "formData"
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "$ref": "#/definitions/store.BankAccountBlacklist"
-                        }
-                    }
-                }
             }
         },
         "/v1/bank-account/count": {
@@ -431,6 +354,15 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "description": "Reason for accepting spam",
+                        "name": "reason",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/main.AcceptSpamRequestBody"
+                        }
                     }
                 ],
                 "responses": {
@@ -504,6 +436,15 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "description": "Reason for rejecting spam",
+                        "name": "reason",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/main.AcceptSpamRequestBody"
+                        }
                     }
                 ],
                 "responses": {
@@ -515,6 +456,18 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "main.AcceptSpamRequestBody": {
+            "type": "object",
+            "required": [
+                "reason"
+            ],
+            "properties": {
+                "reason": {
+                    "type": "string",
+                    "maxLength": 500
+                }
+            }
+        },
         "main.CreateAdminBankBlacklistRequest": {
             "type": "object",
             "required": [
@@ -604,10 +557,6 @@ const docTemplate = `{
                 "description": {
                     "type": "string",
                     "maxLength": 1000
-                },
-                "reason": {
-                    "type": "string",
-                    "maxLength": 500
                 }
             }
         },

@@ -34,8 +34,9 @@ type CreateAdminBankBlacklistRequest struct {
 //	@Tags			cms
 //	@Accept			json
 //	@Produce		json
-//	@Param			id	path		string	true	"ID (UUID)"
-//	@Success		200	{object}	nil
+//	@Param			id		path		string					true	"ID (UUID)"
+//	@Param			reason	body		AcceptSpamRequestBody	true	"Reason for accepting spam"
+//	@Success		200		{object}	nil
 //	@Security		UserIDHeader
 //	@Router			/v1/cms/bank-account/accept-spam/{id} [post]
 func (app *application) acceptSpamRequestHandler(w http.ResponseWriter, r *http.Request) {
@@ -51,11 +52,17 @@ func (app *application) acceptSpamRequestHandler(w http.ResponseWriter, r *http.
 		return
 	}
 
+	var payload AcceptSpamRequestBody
+	if err := readJSON(w, r, &payload); err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
 	currentUserID := getUserIdFromContext(r)
 
 	statusAccept := 1
 
-	err = app.store.BankAccountBlacklists.AcceptSpam(r.Context(), rowId, statusAccept, &currentUserID)
+	err = app.store.BankAccountBlacklists.AcceptSpam(r.Context(), rowId, statusAccept, &currentUserID, payload.Reason)
 	if err == store.ErrNotFound {
 		app.notFoundResponse(w, r, err)
 		return
@@ -78,8 +85,9 @@ func (app *application) acceptSpamRequestHandler(w http.ResponseWriter, r *http.
 //	@Tags			cms
 //	@Accept			json
 //	@Produce		json
-//	@Param			id	path		string	true	"ID (UUID)"
-//	@Success		200	{object}	nil
+//	@Param			id		path		string					true	"ID (UUID)"
+//	@Param			reason	body		AcceptSpamRequestBody	true	"Reason for rejecting spam"
+//	@Success		200		{object}	nil
 //	@Security		UserIDHeader
 //	@Router			/v1/cms/bank-account/reject-spam/{id} [post]
 func (app *application) rejectSpamRequestHandler(w http.ResponseWriter, r *http.Request) {
@@ -99,7 +107,13 @@ func (app *application) rejectSpamRequestHandler(w http.ResponseWriter, r *http.
 
 	statusReject := 2
 
-	err = app.store.BankAccountBlacklists.AcceptSpam(r.Context(), rowId, statusReject, &currentUserID)
+	var payload AcceptSpamRequestBody
+	if err := readJSON(w, r, &payload); err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	err = app.store.BankAccountBlacklists.AcceptSpam(r.Context(), rowId, statusReject, &currentUserID, payload.Reason)
 	if err == store.ErrNotFound {
 		app.notFoundResponse(w, r, err)
 		return
@@ -190,7 +204,6 @@ func (app *application) createAdminBankBlacklistHandler(w http.ResponseWriter, r
 		AccountName:   &payload.AccountName,
 		AccountNumber: payload.AccountNumber,
 		UserID:        adminID,
-		Reason:        payload.Reason,
 		Description:   payload.Description,
 		CreatedBy:     &adminID,
 	}
@@ -209,7 +222,7 @@ func (app *application) createAdminBankBlacklistHandler(w http.ResponseWriter, r
 	}
 
 	// Auto-approve the blacklist entry (status = 1 means approved)
-	err = app.store.BankAccountBlacklists.AcceptSpam(ctx, blacklist.ID, 1, &adminID)
+	err = app.store.BankAccountBlacklists.AcceptSpam(ctx, blacklist.ID, 1, &adminID, *payload.Description)
 	if err != nil {
 		app.logger.Errorw("auto-approve blacklist entry", "error", err)
 		app.internalServerError(w, r, err)

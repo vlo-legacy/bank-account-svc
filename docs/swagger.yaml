@@ -1,4 +1,12 @@
 definitions:
+  main.AcceptSpamRequestBody:
+    properties:
+      reason:
+        maxLength: 500
+        type: string
+    required:
+    - reason
+    type: object
   main.CreateAdminBankBlacklistRequest:
     properties:
       account_name:
@@ -62,9 +70,6 @@ definitions:
         type: string
       description:
         maxLength: 1000
-        type: string
-      reason:
-        maxLength: 500
         type: string
     required:
     - account_number
@@ -171,57 +176,6 @@ paths:
       security:
       - UserIDHeader: []
       summary: Get bank account blacklist
-      tags:
-      - bank-account
-    post:
-      consumes:
-      - multipart/form-data
-      description: Create a new bank account entry with optional image evidence
-      parameters:
-      - description: Bank ID (UUID)
-        in: formData
-        name: bank_id
-        required: true
-        type: string
-      - description: Country code
-        in: formData
-        name: country_code
-        required: true
-        type: string
-      - description: Account type
-        in: formData
-        name: account_type
-        type: integer
-      - description: Account number
-        in: formData
-        name: account_number
-        required: true
-        type: string
-      - description: Reason for blacklisting
-        in: formData
-        name: reason
-        type: string
-      - description: Description of the fraud
-        in: formData
-        name: description
-        type: string
-      - collectionFormat: csv
-        description: Evidence images (multiple files allowed)
-        in: formData
-        items:
-          type: file
-        name: evidence_images
-        type: array
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            $ref: '#/definitions/store.BankAccountBlacklist'
-      security:
-      - UserIDHeader: []
-      summary: Create bank account
       tags:
       - bank-account
   /v1/bank-account/{id}:
@@ -387,6 +341,12 @@ paths:
         name: id
         required: true
         type: string
+      - description: Reason for accepting spam
+        in: body
+        name: reason
+        required: true
+        schema:
+          $ref: '#/definitions/main.AcceptSpamRequestBody'
       produces:
       - application/json
       responses:
@@ -433,6 +393,12 @@ paths:
         name: id
         required: true
         type: string
+      - description: Reason for rejecting spam
+        in: body
+        name: reason
+        required: true
+        schema:
+          $ref: '#/definitions/main.AcceptSpamRequestBody'
       produces:
       - application/json
       responses:

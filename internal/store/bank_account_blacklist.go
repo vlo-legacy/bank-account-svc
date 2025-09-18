@@ -54,7 +54,6 @@ type BankAccountBlacklistCreateRequest struct {
 	AccountName   *string    `json:"account_name,omitempty"`
 	AccountNumber string     `json:"account_number" binding:"required"`
 	UserID        uuid.UUID  `json:"user_id" binding:"required"`
-	Reason        *string    `json:"reason,omitempty"`
 	Description   *string    `json:"description,omitempty"`
 	Evidence      *string    `json:"evidence,omitempty"`
 	CreatedBy     *uuid.UUID `json:"created_by"`
@@ -80,18 +79,20 @@ func (s *BankAccountBlacklistStore) Create(ctx context.Context, req *BankAccount
 	}
 
 	query := `
-		INSERT INTO bank_blacklist (bank_id, country_code, account_type, account_name, account_number, user_id, reason, description, evidence, created_by, spam_type)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, %d)
+		INSERT INTO bank_blacklist (bank_id, country_code, account_type, account_name, account_number, user_id, description, evidence, created_by, spam_type)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, %d)
 		RETURNING id, account_number, account_name, status
 	`
 
 	// 0: normal, 1: spam, 2: scam, 3: warning
 	query = fmt.Sprintf(query, 1)
 
+	fmt.Println("query", query)
+
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
-	row := s.db.QueryRowContext(ctx, query, req.BankID, req.CountryCode, req.AccountType, req.AccountName, req.AccountNumber, req.UserID, req.Reason, req.Description, req.Evidence, req.CreatedBy)
+	row := s.db.QueryRowContext(ctx, query, req.BankID, req.CountryCode, req.AccountType, req.AccountName, req.AccountNumber, req.UserID, req.Description, req.Evidence, req.CreatedBy)
 
 	var blacklist BankAccountBlacklistResponse
 	err = row.Scan(&blacklist.ID, &blacklist.AccountNumber, &blacklist.AccountName, &blacklist.Status)
@@ -119,17 +120,17 @@ func (s *BankAccountBlacklistStore) HasUserReportedAccount(ctx context.Context, 
 	return exists, nil
 }
 
-func (s *BankAccountBlacklistStore) AcceptSpam(ctx context.Context, id uuid.UUID, status int, updatedBy *uuid.UUID) error {
+func (s *BankAccountBlacklistStore) AcceptSpam(ctx context.Context, id uuid.UUID, status int, updatedBy *uuid.UUID, reason string) error {
 	query := `
 		UPDATE bank_blacklist 
-		SET status = $2, updated_at = NOW(), approved_by = $3
+		SET status = $2, updated_at = NOW(), approved_by = $3, reason = $4
 		WHERE id = $1 AND status = 0
 	`
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
-	result, err := s.db.ExecContext(ctx, query, id, status, updatedBy)
+	result, err := s.db.ExecContext(ctx, query, id, status, updatedBy, reason)
 	if err != nil {
 		return fmt.Errorf("accept spam: %w", err)
 	}
