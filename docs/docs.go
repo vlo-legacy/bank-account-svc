@@ -406,8 +406,8 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/cms/bank-account-blacklist/accept-spam": {
-            "patch": {
+        "/v1/cms/bank-account-blacklist/accept-spam/{id}": {
+            "post": {
                 "security": [
                     {
                         "UserIDHeader": []
@@ -426,13 +426,11 @@ const docTemplate = `{
                 "summary": "Accept spam request",
                 "parameters": [
                     {
-                        "description": "Accept spam request payload",
-                        "name": "payload",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/main.AcceptSpamRequestRequest"
-                        }
+                        "type": "string",
+                        "description": "ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -481,8 +479,8 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/cms/bank-account-blacklist/reject-spam": {
-            "patch": {
+        "/v1/cms/bank-account-blacklist/reject-spam/{id}": {
+            "post": {
                 "security": [
                     {
                         "UserIDHeader": []
@@ -501,13 +499,11 @@ const docTemplate = `{
                 "summary": "Reject spam request",
                 "parameters": [
                     {
-                        "description": "Reject spam request payload",
-                        "name": "payload",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/main.AcceptSpamRequestRequest"
-                        }
+                        "type": "string",
+                        "description": "ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -519,18 +515,6 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "main.AcceptSpamRequestRequest": {
-            "type": "object",
-            "required": [
-                "account_number"
-            ],
-            "properties": {
-                "account_number": {
-                    "type": "string",
-                    "maxLength": 50
-                }
-            }
-        },
         "main.CreateAdminBankBlacklistRequest": {
             "type": "object",
             "required": [
@@ -676,6 +660,9 @@ const docTemplate = `{
                 },
                 "reason": {
                     "type": "string"
+                },
+                "spam_type": {
+                    "type": "integer"
                 },
                 "user_id": {
                     "type": "string"

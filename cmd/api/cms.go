@@ -7,11 +7,12 @@ import (
 
 	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 )
 
-type AcceptSpamRequestRequest struct {
-	AccountNumber string `json:"account_number" validate:"required,max=50"`
+type AcceptSpamRequestBody struct {
+	Reason string `json:"reason" validate:"required,max=500"`
 }
 
 // CreateAdminBankBlacklistRequest represents the request structure for CMS admin to create bank blacklist
@@ -33,27 +34,28 @@ type CreateAdminBankBlacklistRequest struct {
 //	@Tags			cms
 //	@Accept			json
 //	@Produce		json
-//	@Param			payload	body		AcceptSpamRequestRequest	true	"Accept spam request payload"
-//	@Success		200		{object}	nil
+//	@Param			id	path		string	true	"ID (UUID)"
+//	@Success		200	{object}	nil
 //	@Security		UserIDHeader
-//	@Router			/v1/cms/bank-account-blacklist/accept-spam [patch]
+//	@Router			/v1/cms/bank-account-blacklist/accept-spam/{id} [post]
 func (app *application) acceptSpamRequestHandler(w http.ResponseWriter, r *http.Request) {
-	var payload AcceptSpamRequestRequest
-	if err := readJSON(w, r, &payload); err != nil {
-		app.badRequestResponse(w, r, err)
+	StrId := chi.URLParam(r, "id")
+	if StrId == "" {
+		app.badRequestResponse(w, r, errors.New("id is required"))
 		return
 	}
 
-	if err := Validate.Struct(payload); err != nil {
-		app.badRequestResponse(w, r, err)
+	rowId, err := uuid.Parse(StrId)
+	if err != nil {
+		app.badRequestResponse(w, r, errors.New("invalid id format"))
 		return
 	}
 
-	userID := getUserIdFromContext(r)
+	currentUserID := getUserIdFromContext(r)
 
 	statusAccept := 1
 
-	err := app.store.BankAccountBlacklists.AcceptSpam(r.Context(), payload.AccountNumber, statusAccept, &userID)
+	err = app.store.BankAccountBlacklists.AcceptSpam(r.Context(), rowId, statusAccept, &currentUserID)
 	if err == store.ErrNotFound {
 		app.notFoundResponse(w, r, err)
 		return
@@ -76,27 +78,28 @@ func (app *application) acceptSpamRequestHandler(w http.ResponseWriter, r *http.
 //	@Tags			cms
 //	@Accept			json
 //	@Produce		json
-//	@Param			payload	body		AcceptSpamRequestRequest	true	"Reject spam request payload"
-//	@Success		200		{object}	nil
+//	@Param			id	path		string	true	"ID (UUID)"
+//	@Success		200	{object}	nil
 //	@Security		UserIDHeader
-//	@Router			/v1/cms/bank-account-blacklist/reject-spam [patch]
+//	@Router			/v1/cms/bank-account-blacklist/reject-spam/{id} [post]
 func (app *application) rejectSpamRequestHandler(w http.ResponseWriter, r *http.Request) {
-	var payload AcceptSpamRequestRequest
-	if err := readJSON(w, r, &payload); err != nil {
-		app.badRequestResponse(w, r, err)
+	StrId := chi.URLParam(r, "id")
+	if StrId == "" {
+		app.badRequestResponse(w, r, errors.New("id is required"))
 		return
 	}
 
-	if err := Validate.Struct(payload); err != nil {
-		app.badRequestResponse(w, r, err)
+	rowId, err := uuid.Parse(StrId)
+	if err != nil {
+		app.badRequestResponse(w, r, errors.New("invalid id format"))
 		return
 	}
 
-	userID := getUserIdFromContext(r)
+	currentUserID := getUserIdFromContext(r)
 
 	statusReject := 2
 
-	err := app.store.BankAccountBlacklists.AcceptSpam(r.Context(), payload.AccountNumber, statusReject, &userID)
+	err = app.store.BankAccountBlacklists.AcceptSpam(r.Context(), rowId, statusReject, &currentUserID)
 	if err == store.ErrNotFound {
 		app.notFoundResponse(w, r, err)
 		return
@@ -206,7 +209,7 @@ func (app *application) createAdminBankBlacklistHandler(w http.ResponseWriter, r
 	}
 
 	// Auto-approve the blacklist entry (status = 1 means approved)
-	err = app.store.BankAccountBlacklists.AcceptSpam(ctx, payload.AccountNumber, 1, &adminID)
+	err = app.store.BankAccountBlacklists.AcceptSpam(ctx, blacklist.ID, 1, &adminID)
 	if err != nil {
 		app.logger.Errorw("auto-approve blacklist entry", "error", err)
 		app.internalServerError(w, r, err)
