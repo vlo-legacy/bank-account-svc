@@ -261,8 +261,13 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Bank ID (UUID)",
                         "name": "bankId",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Bank Code",
+                        "name": "bankCode",
+                        "in": "query"
                     }
                 ],
                 "responses": {

@@ -446,7 +446,8 @@ func (app *application) getReportsHandler(w http.ResponseWriter, r *http.Request
 //	@Accept			json
 //	@Produce		json
 //	@Param			accountNumber	path		string	true	"Bank account number"
-//	@Param			bankId			query		string	true	"Bank ID (UUID)"
+//	@Param			bankId			query		string	false	"Bank ID (UUID)"
+//	@Param			bankCode		query		string	false	"Bank Code"
 //	@Success		200				{object}	store.BankAccountBlacklistDetail
 //	@Security		UserIDHeader
 //	@Router			/v1/bank-account/{accountNumber} [get]
@@ -458,22 +459,27 @@ func (app *application) getBankAccountBlacklistByAccountNumberHandler(w http.Res
 	}
 
 	bankIdStr := r.URL.Query().Get("bankId")
-	if bankIdStr == "" {
-		app.badRequestResponse(w, r, errors.New("bankId query parameter is required"))
-		return
+	var bankIDPtr *uuid.UUID
+	if bankIdStr != "" {
+		bankID, err := uuid.Parse(bankIdStr)
+		if err != nil {
+			app.badRequestResponse(w, r, errors.New("invalid bankId format"))
+			return
+		}
+		bankIDPtr = &bankID
 	}
 
-	bankID, err := uuid.Parse(bankIdStr)
-	if err != nil {
-		app.badRequestResponse(w, r, errors.New("invalid bankId format"))
-		return
+	bankCode := r.URL.Query().Get("bankCode")
+	var bankCodePtr *string
+	if bankCode != "" {
+		bankCodePtr = &bankCode
 	}
 
 	ctx := r.Context()
 
 	userID := getUserIdFromContext(r)
 
-	blacklist, err := app.store.BankAccountBlacklists.GetByID(ctx, userID, accountNumber, bankID)
+	blacklist, err := app.store.BankAccountBlacklists.GetByID(ctx, userID, accountNumber, bankIDPtr, bankCodePtr)
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		app.logger.Errorw("get bank account blacklist by account number", "error", err)
 		app.internalServerError(w, r, err)

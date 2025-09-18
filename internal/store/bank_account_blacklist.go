@@ -32,7 +32,7 @@ type BankAccountBlacklistDetail struct {
 	BankName       string     `json:"bank_name"`
 	BankCode       string     `json:"bank_code"`
 	BankImageURL   *string    `json:"bank_image_url"`
-	CountryCode    string     `json:"country_code"`
+	CountryCode    *string    `json:"country_code"`
 	Verified       bool       `json:"verified"`
 	IsReported     bool       `json:"is_reported"`
 }
@@ -318,23 +318,23 @@ func (s *BankAccountBlacklistStore) GetByReportByAccount(ctx context.Context, ba
 	return report, metadata, nil
 }
 
-func (s *BankAccountBlacklistStore) GetByID(ctx context.Context, userId uuid.UUID, accountNumber string, bankID uuid.UUID) (*BankAccountBlacklistDetail, error) {
+func (s *BankAccountBlacklistStore) GetByID(ctx context.Context, userId uuid.UUID, accountNumber string, bankID *uuid.UUID, bankCode *string) (*BankAccountBlacklistDetail, error) {
 	query := `
-		SELECT bl.id, ba.account_number, ba.classification, bl.bank_id,
+		SELECT bl.id, ba.account_number, ba.classification, ba.bank_id,
 		 bank.name as bank_name, bank.code as bank_code,
 		 bank.image_url as bank_image_url, bl.country_code, ba.verified, 
-		 (select id from bank_blacklist where account_number = $1 and bank_id = $2 and user_id = $3) is not null as is_reported
+		 (select id from bank_blacklist where account_number = $1 and (ba.bank_id = $2 or bank.code = $3) and user_id = $4) is not null as is_reported
 		FROM bank_account ba
 		LEFT JOIN bank_blacklist bl ON ba.account_number = bl.account_number
 		LEFT JOIN bank ON bank.id = ba.bank_id
-		WHERE ba.account_number = $1 AND ba.bank_id = $2
+		WHERE ba.account_number = $1 AND (ba.bank_id = $2 or bank.code = $3)
 	`
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
 	var blacklist BankAccountBlacklistDetail
-	err := s.db.QueryRowContext(ctx, query, accountNumber, bankID, userId).Scan(
+	err := s.db.QueryRowContext(ctx, query, accountNumber, bankID, bankCode, userId).Scan(
 		&blacklist.ID, &blacklist.AccountNumber, &blacklist.Classification,
 		&blacklist.BankID, &blacklist.BankName, &blacklist.BankCode, &blacklist.BankImageURL, &blacklist.CountryCode,
 		&blacklist.Verified, &blacklist.IsReported,
