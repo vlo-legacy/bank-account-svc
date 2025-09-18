@@ -1,4 +1,4 @@
-module gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc
+module gitlab.osdev.cloud/f19/vlo/be/bank-account-svc
 
 go 1.24.3
 

@@ -9,7 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
-	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/store"
 )
 
 // CreateBankAccountBlacklistSimpleRequest represents the request structure for creating a bank account blacklist without evidence

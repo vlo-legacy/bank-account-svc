@@ -3,7 +3,7 @@ package store
 import (
 	"fmt"
 
-	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/env"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/env"
 )
 
 func GetFileURL(filePath string) string {
