@@ -158,7 +158,7 @@ func (s *BankAccountBlacklistStore) GetList(ctx context.Context, userID *uuid.UU
 	}
 
 	query := `
-		SELECT COUNT(*) OVER(), bl.id, bank.id, bank.name as bank_name, bank.image_url as bank_image_url, bl.account_number, bl.account_name, bl.status
+		SELECT COUNT(*) OVER(), bl.id, bank.id, bank.name as bank_name, bank.code as bank_code, bank.image_url as bank_image_url, bl.account_number, bl.account_name, bl.status
 		FROM bank_blacklist bl
 		LEFT JOIN bank ON bank.id = bl.bank_id
 		WHERE bl.user_id = $1 %s
@@ -182,7 +182,7 @@ func (s *BankAccountBlacklistStore) GetList(ctx context.Context, userID *uuid.UU
 
 	for rows.Next() {
 		var b BankAccountBlacklist
-		if err := rows.Scan(&totalRecords, &b.ID, &b.BankID, &b.BankName, &b.BankImageURL, &b.AccountNumber, &b.AccountName, &b.Status); err != nil {
+		if err := rows.Scan(&totalRecords, &b.ID, &b.BankID, &b.BankName, &b.BankCode, &b.BankImageURL, &b.AccountNumber, &b.AccountName, &b.Status); err != nil {
 			return nil, Metadata{}, fmt.Errorf("scan bank account blacklist: %w", err)
 		}
 		// Apply GetFileURL transformation after scanning
