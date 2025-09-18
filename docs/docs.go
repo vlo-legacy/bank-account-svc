@@ -231,14 +231,14 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/bank-account/{id}": {
+        "/v1/bank-account/{accountNumber}": {
             "get": {
                 "security": [
                     {
                         "UserIDHeader": []
                     }
                 ],
-                "description": "Get a bank account blacklist entry by id",
+                "description": "Get a bank account blacklist entry by account number",
                 "consumes": [
                     "application/json"
                 ],
@@ -248,13 +248,20 @@ const docTemplate = `{
                 "tags": [
                     "bank-account"
                 ],
-                "summary": "Get bank account blacklist by id",
+                "summary": "Get bank account blacklist by account number",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Bank account blacklist id (UUID)",
-                        "name": "id",
+                        "description": "Bank account number",
+                        "name": "accountNumber",
                         "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Bank ID (UUID)",
+                        "name": "bankId",
+                        "in": "query",
                         "required": true
                     }
                 ],
@@ -588,28 +595,16 @@ const docTemplate = `{
         "store.BankAccountBlacklistDetail": {
             "type": "object",
             "properties": {
-                "avatar": {
+                "account_number": {
+                    "type": "string"
+                },
+                "classification": {
                     "type": "string"
                 },
                 "description": {
                     "type": "string"
                 },
                 "id": {
-                    "type": "string"
-                },
-                "phone": {
-                    "type": "string"
-                },
-                "reason": {
-                    "type": "string"
-                },
-                "spam_type": {
-                    "type": "integer"
-                },
-                "user_id": {
-                    "type": "string"
-                },
-                "user_name": {
                     "type": "string"
                 }
             }

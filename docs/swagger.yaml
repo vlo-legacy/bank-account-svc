@@ -99,21 +99,13 @@ definitions:
     type: object
   store.BankAccountBlacklistDetail:
     properties:
-      avatar:
+      account_number:
+        type: string
+      classification:
         type: string
       description:
         type: string
       id:
-        type: string
-      phone:
-        type: string
-      reason:
-        type: string
-      spam_type:
-        type: integer
-      user_id:
-        type: string
-      user_name:
         type: string
     type: object
   store.BankAccountResponseAdmin:
@@ -203,15 +195,20 @@ paths:
       summary: Get bank account blacklist
       tags:
       - bank-account
-  /v1/bank-account/{id}:
+  /v1/bank-account/{accountNumber}:
     get:
       consumes:
       - application/json
-      description: Get a bank account blacklist entry by id
+      description: Get a bank account blacklist entry by account number
       parameters:
-      - description: Bank account blacklist id (UUID)
+      - description: Bank account number
         in: path
-        name: id
+        name: accountNumber
+        required: true
+        type: string
+      - description: Bank ID (UUID)
+        in: query
+        name: bankId
         required: true
         type: string
       produces:
@@ -223,7 +220,7 @@ paths:
             $ref: '#/definitions/store.BankAccountBlacklistDetail'
       security:
       - UserIDHeader: []
-      summary: Get bank account blacklist by id
+      summary: Get bank account blacklist by account number
       tags:
       - bank-account
   /v1/bank-account/count:
