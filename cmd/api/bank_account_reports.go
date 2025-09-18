@@ -36,9 +36,9 @@ const (
 
 // CreateBankAccountBlacklist godoc
 //
-//	@Summary		Create bank account blacklist
-//	@Description	Create a new bank account blacklist entry with optional image evidence
-//	@Tags			bank-account-blacklist
+//	@Summary		Create bank account
+//	@Description	Create a new bank account entry with optional image evidence
+//	@Tags			bank-account
 //	@Accept			multipart/form-data
 //	@Produce		json
 //	@Param			bank_id			formData	string	true	"Bank ID (UUID)"
@@ -50,7 +50,7 @@ const (
 //	@Param			evidence_images	formData	[]file	false	"Evidence images (multiple files allowed)"
 //	@Success		201				{object}	store.BankAccountBlacklist
 //	@Security		UserIDHeader
-//	@Router			/v1/bank-account-blacklist [post]
+//	@Router			/v1/bank-account [post]
 func (app *application) createBankAccountBlacklistHandler(w http.ResponseWriter, r *http.Request) {
 	// Parse multipart form (32MB max)
 	err := r.ParseMultipartForm(32 << 20)
@@ -176,13 +176,13 @@ func (app *application) createBankAccountBlacklistHandler(w http.ResponseWriter,
 //
 //	@Summary		Create bank account blacklist (simplified)
 //	@Description	Create a new bank account blacklist entry without evidence
-//	@Tags			bank-account-blacklist
+//	@Tags			bank-account
 //	@Accept			json
 //	@Produce		json
 //	@Param			payload	body		CreateBankAccountBlacklistSimpleRequest	true	"Bank account blacklist payload"
 //	@Success		201		{object}	store.BankAccountBlacklist
 //	@Security		UserIDHeader
-//	@Router			/v1/bank-account-blacklist/simple [post]
+//	@Router			/v1/bank-account/simple [post]
 func (app *application) createBankAccountBlacklistSimpleHandler(w http.ResponseWriter, r *http.Request) {
 	var payload CreateBankAccountBlacklistSimpleRequest
 	if err := readJSON(w, r, &payload); err != nil {
@@ -253,7 +253,7 @@ func (app *application) createBankAccountBlacklistSimpleHandler(w http.ResponseW
 //
 //	@Summary		Get bank account blacklist
 //	@Description	Get a bank account blacklist entry
-//	@Tags			bank-account-blacklist
+//	@Tags			bank-account
 //	@Accept			json
 //	@Produce		json
 //	@Param			account_number	query		string	false	"Account number to filter by"
@@ -262,7 +262,7 @@ func (app *application) createBankAccountBlacklistSimpleHandler(w http.ResponseW
 //	@Param			pageSize		query		int		false	"Page size"
 //	@Success		200				{object}	store.BankAccountBlacklist
 //	@Security		UserIDHeader
-//	@Router			/v1/bank-account-blacklist [get]
+//	@Router			/v1/bank-account [get]
 func (app *application) getBankAccountBlacklistHandler(w http.ResponseWriter, r *http.Request) {
 	userID := getUserIdFromContext(r)
 
@@ -327,7 +327,7 @@ func (app *application) getBankAccountBlacklistHandler(w http.ResponseWriter, r 
 //
 //	@Summary		Get bank account blacklist by account number
 //	@Description	Get a bank account blacklist entry by account number
-//	@Tags			bank-account-blacklist
+//	@Tags			bank-account
 //	@Accept			json
 //	@Produce		json
 //	@Param			accountNumber	query		string	true	"Bank account blacklist"
@@ -335,7 +335,7 @@ func (app *application) getBankAccountBlacklistHandler(w http.ResponseWriter, r 
 //	@Param			id				query		string	true	"ID (UUID)"
 //	@Success		200				{object}	store.BankAccountBlacklist
 //	@Security		UserIDHeader
-//	@Router			/v1/bank-account-blacklist/count [get]
+//	@Router			/v1/bank-account/count [get]
 func (app *application) getCountHandler(w http.ResponseWriter, r *http.Request) {
 	accountNumber := r.URL.Query().Get("accountNumber")
 	if accountNumber == "" {
@@ -383,20 +383,20 @@ func (app *application) getCountHandler(w http.ResponseWriter, r *http.Request) 
 	}
 }
 
-// GetBankAccountBlacklistReport godoc
+// GetBankAccountReport godoc
 //
-//	@Summary		Get bank account blacklist report
-//	@Description	Get a bank account blacklist report
-//	@Tags			bank-account-blacklist
+//	@Summary		Get bank account report
+//	@Description	Get a bank account report
+//	@Tags			bank-account
 //	@Accept			json
 //	@Produce		json
-//	@Param			accountNumber	query		string	true	"Bank account blacklist"
+//	@Param			accountNumber	query		string	true	"Bank account"
 //	@Param			bankId			query		string	true	"Bank ID (UUID)"
 //	@Param			page			query		int		false	"Page number"
 //	@Param			pageSize		query		int		false	"Page size"
 //	@Success		200				{object}	[]store.ReportByAccount
 //	@Security		UserIDHeader
-//	@Router			/v1/bank-account-blacklist/reports [get]
+//	@Router			/v1/bank-account/reports [get]
 func (app *application) getReportsHandler(w http.ResponseWriter, r *http.Request) {
 	accountNumber := r.URL.Query().Get("accountNumber")
 	if accountNumber == "" {
@@ -446,13 +446,13 @@ func (app *application) getReportsHandler(w http.ResponseWriter, r *http.Request
 //
 //	@Summary		Get bank account blacklist by id
 //	@Description	Get a bank account blacklist entry by id
-//	@Tags			bank-account-blacklist
+//	@Tags			bank-account
 //	@Accept			json
 //	@Produce		json
 //	@Param			id	path		string	true	"Bank account blacklist id (UUID)"
 //	@Success		200	{object}	store.BankAccountBlacklistDetail
 //	@Security		UserIDHeader
-//	@Router			/v1/bank-account-blacklist/{id} [get]
+//	@Router			/v1/bank-account/{id} [get]
 func (app *application) getBankAccountBlacklistByIdHandler(w http.ResponseWriter, r *http.Request) {
 	idStr := chi.URLParam(r, "id")
 	if idStr == "" {

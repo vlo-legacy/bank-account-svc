@@ -37,7 +37,7 @@ type CreateAdminBankBlacklistRequest struct {
 //	@Param			id	path		string	true	"ID (UUID)"
 //	@Success		200	{object}	nil
 //	@Security		UserIDHeader
-//	@Router			/v1/cms/bank-account-blacklist/accept-spam/{id} [post]
+//	@Router			/v1/cms/bank-account/accept-spam/{id} [post]
 func (app *application) acceptSpamRequestHandler(w http.ResponseWriter, r *http.Request) {
 	StrId := chi.URLParam(r, "id")
 	if StrId == "" {
@@ -81,7 +81,7 @@ func (app *application) acceptSpamRequestHandler(w http.ResponseWriter, r *http.
 //	@Param			id	path		string	true	"ID (UUID)"
 //	@Success		200	{object}	nil
 //	@Security		UserIDHeader
-//	@Router			/v1/cms/bank-account-blacklist/reject-spam/{id} [post]
+//	@Router			/v1/cms/bank-account/reject-spam/{id} [post]
 func (app *application) rejectSpamRequestHandler(w http.ResponseWriter, r *http.Request) {
 	StrId := chi.URLParam(r, "id")
 	if StrId == "" {
@@ -125,7 +125,7 @@ func (app *application) rejectSpamRequestHandler(w http.ResponseWriter, r *http.
 //	@Param			payload	body		CreateAdminBankBlacklistRequest	true	"Admin bank blacklist payload"
 //	@Success		201		{object}	store.BankAccountBlacklist
 //	@Security		UserIDHeader
-//	@Router			/v1/cms/bank-account-blacklist/create [post]
+//	@Router			/v1/cms/bank-account/create [post]
 func (app *application) createAdminBankBlacklistHandler(w http.ResponseWriter, r *http.Request) {
 	var payload CreateAdminBankBlacklistRequest
 	if err := readJSON(w, r, &payload); err != nil {
@@ -242,7 +242,7 @@ func (app *application) createAdminBankBlacklistHandler(w http.ResponseWriter, r
 //	@Param			pageSize		query		int		false	"Page size"
 //	@Success		200				{object}	store.BankAccountBlacklist
 //	@Security		UserIDHeader
-//	@Router			/v1/cms/bank-account-blacklist [get]
+//	@Router			/v1/cms/bank-account [get]
 func (app *application) getBankAccountBlacklistCmsHandler(w http.ResponseWriter, r *http.Request) {
 	accountNumber := r.URL.Query().Get("accountNumber")
 	status := r.URL.Query().Get("status")
