@@ -34,10 +34,12 @@ type BankAccountBlacklistDetail struct {
 }
 
 type ReportByAccount struct {
-	FullName  string    `json:"full_name"`
-	Avatar    string    `json:"avatar"`
-	Status    int       `json:"status"`
-	CreatedAt time.Time `json:"created_at"`
+	UserIdReported uuid.UUID `json:"user_id_reported"`
+	FullName       string    `json:"full_name"`
+	Avatar         *string   `json:"avatar"`
+	Status         int       `json:"status"`
+	CreatedAt      time.Time `json:"created_at"`
+	Description    *string   `json:"description"`
 }
 
 type BankAccountBlacklistResponse struct {
@@ -269,11 +271,11 @@ func (s *BankAccountBlacklistStore) CountReportByAccountNumber(ctx context.Conte
 
 func (s *BankAccountBlacklistStore) GetByReportByAccount(ctx context.Context, bankID uuid.UUID, accountNumber string, pg PaginatedQuery) ([]ReportByAccount, Metadata, error) {
 	query := `
-		SELECT COUNT(*) OVER(), users.full_name, users.avatar, bank_blacklist.status, bank_blacklist.created_at
-		FROM bank_blacklist
-		LEFT JOIN users ON users.id = bank_blacklist.user_id
-		WHERE bank_blacklist.bank_id = $1 AND bank_blacklist.account_number = $2 AND bank_blacklist.status != -1
-		ORDER BY bank_blacklist.created_at DESC
+		SELECT COUNT(*) OVER(), bl.user_id, users.full_name, users.avatar, bl.status, bl.created_at, bl.description
+		FROM bank_blacklist bl
+		LEFT JOIN users ON users.id = bl.user_id
+		WHERE bl.bank_id = $1 AND bl.account_number = $2 AND bl.status != -1
+		ORDER BY bl.created_at DESC
 		LIMIT $3 OFFSET $4
 	`
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
@@ -290,11 +292,12 @@ func (s *BankAccountBlacklistStore) GetByReportByAccount(ctx context.Context, ba
 
 	for rows.Next() {
 		var r ReportByAccount
-		if err := rows.Scan(&totalRecords, &r.FullName, &r.Avatar, &r.Status, &r.CreatedAt); err != nil {
+		if err := rows.Scan(&totalRecords, &r.UserIdReported, &r.FullName, &r.Avatar, &r.Status, &r.CreatedAt, &r.Description); err != nil {
 			return nil, Metadata{}, fmt.Errorf("scan report by account: %w", err)
 		}
-		if r.Avatar != "" {
-			r.Avatar = GetFileURL(r.Avatar)
+		if r.Avatar != nil {
+			avatar := GetFileURL(*r.Avatar)
+			r.Avatar = &avatar
 		}
 		report = append(report, r)
 	}
