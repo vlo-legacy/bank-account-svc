@@ -17,10 +17,9 @@ type CreateBankAccountBlacklistSimpleRequest struct {
 	BankID        string  `json:"bank_id" validate:"required,uuid"`
 	CountryCode   string  `json:"country_code" validate:"required,max=10"`
 	AccountType   *string `json:"account_type" validate:"omitempty,oneof=0 1 2" default:"0"`
-	AccountName   *string `json:"account_name" validate:"omitempty,max=255"`
+	AccountName   string  `json:"account_name" validate:"omitempty,max=255"`
 	AccountNumber string  `json:"account_number" validate:"required,max=100"`
-	Reason        *string `json:"reason,omitempty" validate:"omitempty,max=500"`
-	Description   *string `json:"description,omitempty" validate:"omitempty,max=1000"`
+	Description   string  `json:"description,omitempty" validate:"omitempty,max=1000"`
 }
 
 type GetBankAccountBlacklistParams struct {
@@ -34,23 +33,6 @@ const (
 	ACCOUNT_TYPE_UNKNOWN
 )
 
-// CreateBankAccountBlacklist godoc
-//
-//	@Summary		Create bank account
-//	@Description	Create a new bank account entry with optional image evidence
-//	@Tags			bank-account
-//	@Accept			multipart/form-data
-//	@Produce		json
-//	@Param			bank_id			formData	string	true	"Bank ID (UUID)"
-//	@Param			country_code	formData	string	true	"Country code"
-//	@Param			account_type	formData	int		false	"Account type"
-//	@Param			account_number	formData	string	true	"Account number"
-//	@Param			reason			formData	string	false	"Reason for blacklisting"
-//	@Param			description		formData	string	false	"Description of the fraud"
-//	@Param			evidence_images	formData	[]file	false	"Evidence images (multiple files allowed)"
-//	@Success		201				{object}	store.BankAccountBlacklist
-//	@Security		UserIDHeader
-//	@Router			/v1/bank-account [post]
 func (app *application) createBankAccountBlacklistHandler(w http.ResponseWriter, r *http.Request) {
 	// Parse multipart form (32MB max)
 	err := r.ParseMultipartForm(32 << 20)
@@ -64,7 +46,6 @@ func (app *application) createBankAccountBlacklistHandler(w http.ResponseWriter,
 	countryCode := r.FormValue("country_code")
 	accountType := r.FormValue("account_type")
 	accountNumber := r.FormValue("account_number")
-	reason := r.FormValue("reason")
 	description := r.FormValue("description")
 
 	// Validate required fields
@@ -123,11 +104,6 @@ func (app *application) createBankAccountBlacklistHandler(w http.ResponseWriter,
 		AccountNumber: accountNumber,
 		UserID:        userID,
 		CreatedBy:     &userID,
-	}
-
-	// Set reason if provided
-	if reason != "" {
-		payload.Reason = &reason
 	}
 
 	// Set description if provided
@@ -220,12 +196,11 @@ func (app *application) createBankAccountBlacklistSimpleHandler(w http.ResponseW
 		BankID:        bankID,
 		CountryCode:   payload.CountryCode,
 		AccountType:   accountTypeInt,
-		AccountName:   payload.AccountName,
+		AccountName:   &payload.AccountName,
 		AccountNumber: payload.AccountNumber,
 		UserID:        userID,
 		CreatedBy:     &userID,
-		Reason:        payload.Reason,
-		Description:   payload.Description,
+		Description:   &payload.Description,
 		// No Evidence field since this is the simple version
 	}
 

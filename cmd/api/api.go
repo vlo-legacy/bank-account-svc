@@ -110,7 +110,7 @@ func (app *application) mount() http.Handler {
 		r.Use(app.UserContextMiddleware)
 
 		r.Route("/bank-account", func(r chi.Router) {
-			r.Post("/", app.WithActionLog("createBankAccountBlacklist")(app.createBankAccountBlacklistHandler))
+			// r.Post("/", app.WithActionLog("createBankAccountBlacklist")(app.createBankAccountBlacklistHandler))
 			r.Post("/simple", app.WithActionLog("createBankAccountBlacklistSimple")(app.createBankAccountBlacklistSimpleHandler))
 			r.Get("/", app.WithActionLog("getBlackAccountBlacklist")(app.getBankAccountBlacklistHandler))
 			r.Get("/count", app.WithActionLog("getBankAccountBlacklistCount")(app.getCountHandler))
