@@ -246,15 +246,15 @@ func (s *BankAccountBlacklistStore) GetListByAdmin(ctx context.Context, accountN
 	return blacklist, metadata, nil
 }
 
-func (s *BankAccountBlacklistStore) CountReportByAccountNumber(ctx context.Context, bankID uuid.UUID, accountNumber string) (int, error) {
+func (s *BankAccountBlacklistStore) CountReportByAccountNumber(ctx context.Context, bankID uuid.UUID, accountNumber string, id uuid.UUID) (int, error) {
 	query := `
-		SELECT COUNT(*) FROM bank_blacklist WHERE bank_id = $1 AND account_number = $2 AND status != -1
+		SELECT COUNT(*) FROM bank_blacklist WHERE bank_id = $1 AND account_number = $2 AND status != -1 AND id != $3
 	`
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
 	var count int
-	err := s.db.QueryRowContext(ctx, query, bankID, accountNumber).Scan(&count)
+	err := s.db.QueryRowContext(ctx, query, bankID, accountNumber, id).Scan(&count)
 	if err != nil {
 		return 0, fmt.Errorf("count report by account number: %w", err)
 	}

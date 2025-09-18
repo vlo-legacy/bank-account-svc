@@ -332,6 +332,7 @@ func (app *application) getBankAccountBlacklistHandler(w http.ResponseWriter, r 
 //	@Produce		json
 //	@Param			accountNumber	query		string	true	"Bank account blacklist"
 //	@Param			bankId			query		string	true	"Bank ID (UUID)"
+//	@Param			id				query		string	true	"ID (UUID)"
 //	@Success		200				{object}	store.BankAccountBlacklist
 //	@Security		UserIDHeader
 //	@Router			/v1/bank-account-blacklist/count [get]
@@ -348,6 +349,18 @@ func (app *application) getCountHandler(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	idStr := r.URL.Query().Get("id")
+	if idStr == "" {
+		app.badRequestResponse(w, r, errors.New("id query parameter is required"))
+		return
+	}
+
+	id, err := uuid.Parse(idStr)
+	if err != nil {
+		app.badRequestResponse(w, r, errors.New("invalid id format"))
+		return
+	}
+
 	bankID, err := uuid.Parse(bankIdStr)
 	if err != nil {
 		app.badRequestResponse(w, r, errors.New("invalid bankId format"))
@@ -356,7 +369,7 @@ func (app *application) getCountHandler(w http.ResponseWriter, r *http.Request) 
 
 	ctx := r.Context()
 
-	count, err := app.store.BankAccountBlacklists.CountReportByAccountNumber(ctx, bankID, accountNumber)
+	count, err := app.store.BankAccountBlacklists.CountReportByAccountNumber(ctx, bankID, accountNumber, id)
 	if err != nil {
 		app.logger.Errorw("count report by account number", "error", err)
 		app.internalServerError(w, r, err)
