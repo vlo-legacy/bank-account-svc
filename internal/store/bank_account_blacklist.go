@@ -25,16 +25,16 @@ type BankAccountBlacklist struct {
 }
 
 type BankAccountBlacklistDetail struct {
-	ID             uuid.UUID `json:"id"`
-	AccountNumber  string    `json:"account_number"`
-	Classification string    `json:"classification"`
-	BankID         uuid.UUID `json:"bank_id"`
-	BankName       string    `json:"bank_name"`
-	BankCode       string    `json:"bank_code"`
-	BankImageURL   *string   `json:"bank_image_url"`
-	CountryCode    string    `json:"country_code"`
-	Verified       bool      `json:"verified"`
-	IsReported     bool      `json:"is_reported"`
+	ID             *uuid.UUID `json:"id"`
+	AccountNumber  *string    `json:"account_number"`
+	Classification string     `json:"classification"`
+	BankID         uuid.UUID  `json:"bank_id"`
+	BankName       string     `json:"bank_name"`
+	BankCode       string     `json:"bank_code"`
+	BankImageURL   *string    `json:"bank_image_url"`
+	CountryCode    string     `json:"country_code"`
+	Verified       bool       `json:"verified"`
+	IsReported     bool       `json:"is_reported"`
 }
 
 type ReportByAccount struct {
@@ -320,13 +320,13 @@ func (s *BankAccountBlacklistStore) GetByReportByAccount(ctx context.Context, ba
 
 func (s *BankAccountBlacklistStore) GetByID(ctx context.Context, userId uuid.UUID, accountNumber string, bankID uuid.UUID) (*BankAccountBlacklistDetail, error) {
 	query := `
-		SELECT bl.id, bl.account_number, ba.classification, bl.bank_id,
+		SELECT bl.id, ba.account_number, ba.classification, bl.bank_id,
 		 bank.name as bank_name, bank.code as bank_code,
 		 bank.image_url as bank_image_url, bl.country_code, ba.verified, 
 		 (select id from bank_blacklist where account_number = $1 and bank_id = $2 and user_id = $3) is not null as is_reported
 		FROM bank_account ba
 		LEFT JOIN bank_blacklist bl ON ba.account_number = bl.account_number
-		LEFT JOIN bank ON bank.id = bl.bank_id
+		LEFT JOIN bank ON bank.id = ba.bank_id
 		WHERE ba.account_number = $1 AND ba.bank_id = $2
 	`
 
@@ -346,4 +346,31 @@ func (s *BankAccountBlacklistStore) GetByID(ctx context.Context, userId uuid.UUI
 	}
 
 	return &blacklist, err
+}
+
+func (s *BankAccountBlacklistStore) UpdateLabel(ctx context.Context, id uuid.UUID, label int, reason *string) error {
+	query := `
+		UPDATE bank_account 
+		SET classification = $2
+		WHERE id = $1
+	`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	result, err := s.db.ExecContext(ctx, query, id, label, reason)
+	if err != nil {
+		return fmt.Errorf("update label: %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("get rows affected: %w", err)
+	}
+
+	if rowsAffected == 0 {
+		return ErrNotFound
+	}
+
+	return nil
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"net/http"
+	"strconv"
 
 	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/store"
 
@@ -24,6 +25,11 @@ type CreateAdminBankBlacklistRequest struct {
 	AccountName    string  `json:"account_name" validate:"required,max=255"`
 	Reason         *string `json:"reason,omitempty" validate:"omitempty,max=500"`
 	Description    *string `json:"description,omitempty" validate:"omitempty,max=1000"`
+}
+
+type UpdateLabelAdminBankBlacklistRequest struct {
+	Label  string  `json:"label" validate:"required,oneof=0 1 2 3 4" default:"0" description:"0: normal, 1: spam, 2: scam, 3: warning, 4: etc"`
+	Reason *string `json:"reason,omitempty" validate:"omitempty,max=500"`
 }
 
 // AcceptSpamRequest godoc
@@ -278,6 +284,60 @@ func (app *application) getBankAccountBlacklistCmsHandler(w http.ResponseWriter,
 	}
 
 	if err := app.jsonResponseWithMetadata(w, http.StatusOK, blacklist, metadata); err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+}
+
+// UpdateLabelAdminBankBlacklist godoc
+//
+//	@Summary		Update label of bank account blacklist by admin
+//	@Description	Update the label of a bank account blacklist entry by admin
+//	@Tags			cms
+//	@Accept			json
+//	@Produce		json
+//	@Param			id		path		string									true	"ID (UUID)"
+//	@Param			label	body		UpdateLabelAdminBankBlacklistRequest	true	"Label for the bank account blacklist"
+//	@Success		200		{object}	nil
+//	@Security		UserIDHeader
+//	@Router			/v1/cms/bank-account/update-label/{id} [post]
+func (app *application) updateLabelAdminBankBlacklistHandler(w http.ResponseWriter, r *http.Request) {
+	StrId := chi.URLParam(r, "id")
+	if StrId == "" {
+		app.badRequestResponse(w, r, errors.New("id is required"))
+		return
+	}
+
+	rowId, err := uuid.Parse(StrId)
+	if err != nil {
+		app.badRequestResponse(w, r, errors.New("invalid id format"))
+		return
+	}
+
+	var payload UpdateLabelAdminBankBlacklistRequest
+	if err := readJSON(w, r, &payload); err != nil {
+		app.badRequestResponse(w, r, err)
+		return
+	}
+
+	label, err := strconv.Atoi(payload.Label)
+	if err != nil {
+		app.badRequestResponse(w, r, errors.New("invalid label format"))
+		return
+	}
+
+	err = app.store.BankAccountBlacklists.UpdateLabel(r.Context(), rowId, label, payload.Reason)
+	if err == store.ErrNotFound {
+		app.notFoundResponse(w, r, err)
+		return
+	}
+
+	if err != nil {
+		app.internalServerError(w, r, err)
+		return
+	}
+
+	if err := app.jsonResponse(w, http.StatusOK, nil); err != nil {
 		app.internalServerError(w, r, err)
 		return
 	}

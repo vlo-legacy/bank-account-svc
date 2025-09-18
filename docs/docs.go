@@ -453,6 +453,49 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/v1/cms/bank-account/update-label/{id}": {
+            "post": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Update the label of a bank account blacklist entry by admin",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Update label of bank account blacklist by admin",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Label for the bank account blacklist",
+                        "name": "label",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/main.UpdateLabelAdminBankBlacklistRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -560,6 +603,29 @@ const docTemplate = `{
                 }
             }
         },
+        "main.UpdateLabelAdminBankBlacklistRequest": {
+            "type": "object",
+            "required": [
+                "label"
+            ],
+            "properties": {
+                "label": {
+                    "type": "string",
+                    "default": "0",
+                    "enum": [
+                        "0",
+                        "1",
+                        "2",
+                        "3",
+                        "4"
+                    ]
+                },
+                "reason": {
+                    "type": "string",
+                    "maxLength": 500
+                }
+            }
+        },
         "store.BankAccountBlacklist": {
             "type": "object",
             "properties": {
@@ -581,6 +647,9 @@ const docTemplate = `{
                 "bank_name": {
                     "type": "string"
                 },
+                "classification": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -589,6 +658,9 @@ const docTemplate = `{
                 },
                 "status": {
                     "type": "integer"
+                },
+                "verified": {
+                    "type": "boolean"
                 }
             }
         },
@@ -598,14 +670,32 @@ const docTemplate = `{
                 "account_number": {
                     "type": "string"
                 },
+                "bank_code": {
+                    "type": "string"
+                },
+                "bank_id": {
+                    "type": "string"
+                },
+                "bank_image_url": {
+                    "type": "string"
+                },
+                "bank_name": {
+                    "type": "string"
+                },
                 "classification": {
                     "type": "string"
                 },
-                "description": {
+                "country_code": {
                     "type": "string"
                 },
                 "id": {
                     "type": "string"
+                },
+                "is_reported": {
+                    "type": "boolean"
+                },
+                "verified": {
+                    "type": "boolean"
                 }
             }
         },
@@ -654,6 +744,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "full_name": {
+                    "type": "string"
+                },
+                "phone_number": {
                     "type": "string"
                 },
                 "status": {

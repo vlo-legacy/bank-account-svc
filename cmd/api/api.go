@@ -126,7 +126,7 @@ func (app *application) mount() http.Handler {
 				r.Get("/", app.getBankAccountBlacklistCmsHandler)
 
 				r.Post("/create", app.WithActionLog("createAdminBankBlacklist")(app.createAdminBankBlacklistHandler))
-
+				r.Post("/update-label/{id}", app.WithActionLog("updateLabelAdminBankBlacklist")(app.updateLabelAdminBankBlacklistHandler))
 			})
 		})
 	})
