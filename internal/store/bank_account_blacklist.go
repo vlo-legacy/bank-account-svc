@@ -30,6 +30,7 @@ type BankAccountBlacklistDetail struct {
 	Avatar      *string   `json:"avatar"`
 	Description *string   `json:"description"`
 	Reason      *string   `json:"reason"`
+	SpamType    int       `json:"spam_type"`
 }
 
 type ReportByAccount struct {
@@ -79,10 +80,13 @@ func (s *BankAccountBlacklistStore) Create(ctx context.Context, req *BankAccount
 	}
 
 	query := `
-		INSERT INTO bank_blacklist (bank_id, country_code, account_type, account_name, account_number, user_id, reason, description, evidence, created_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		INSERT INTO bank_blacklist (bank_id, country_code, account_type, account_name, account_number, user_id, reason, description, evidence, created_by, spam_type)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, %d)
 		RETURNING id, account_number, account_name, status
 	`
+
+	// 0: normal, 1: spam, 2: scam, 3: warning
+	query = fmt.Sprintf(query, 1)
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
@@ -304,7 +308,7 @@ func (s *BankAccountBlacklistStore) GetByReportByAccount(ctx context.Context, ba
 
 func (s *BankAccountBlacklistStore) GetByID(ctx context.Context, id uuid.UUID) (*BankAccountBlacklistDetail, error) {
 	query := `
-		SELECT bl.id, bl.user_id, u.full_name as full_name, u.phone, u.avatar, bl.description, bl.reason
+		SELECT bl.id, bl.user_id, u.full_name as full_name, u.phone, u.avatar, bl.description, bl.reason, bl.spam_type
 		FROM bank_blacklist bl
 		LEFT JOIN users u ON u.id = bl.user_id
 		WHERE bl.id = $1
@@ -316,6 +320,7 @@ func (s *BankAccountBlacklistStore) GetByID(ctx context.Context, id uuid.UUID) (
 	var blacklist BankAccountBlacklistDetail
 	err := s.db.QueryRowContext(ctx, query, id).Scan(
 		&blacklist.ID, &blacklist.UserID, &blacklist.UserName, &blacklist.Phone, &blacklist.Avatar, &blacklist.Description, &blacklist.Reason,
+		&blacklist.SpamType,
 	)
 
 	if blacklist.Avatar != nil {
