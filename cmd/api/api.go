@@ -11,10 +11,10 @@ import (
 	"syscall"
 	"time"
 
-	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/docs"
-	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/consts"
-	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/env"
-	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/docs"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/consts"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/env"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/store"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -112,10 +112,10 @@ func (app *application) mount() http.Handler {
 		r.Route("/bank-account", func(r chi.Router) {
 			// r.Post("/", app.WithActionLog("createBankAccountBlacklist")(app.createBankAccountBlacklistHandler))
 			r.Post("/simple", app.WithActionLog("createBankAccountBlacklistSimple")(app.createBankAccountBlacklistSimpleHandler))
-			r.Get("/", app.WithActionLog("getBlackAccountBlacklist")(app.getBankAccountBlacklistHandler))
-			r.Get("/count", app.WithActionLog("getBankAccountBlacklistCount")(app.getCountHandler))
-			r.Get("/reports", app.WithActionLog("getBankAccountBlacklistReports")(app.getReportsHandler))
-			r.Get("/{id}", app.WithActionLog("getBankAccountBlacklistById")(app.getBankAccountBlacklistByIdHandler))
+			r.Get("/", app.getBankAccountBlacklistHandler)
+			r.Get("/count", app.getCountHandler)
+			r.Get("/reports", app.getReportsHandler)
+			r.Get("/{id}", app.getBankAccountBlacklistByIdHandler)
 		})
 
 		// Moderator-only endpoints
@@ -145,7 +145,7 @@ func (app *application) run(mux http.Handler) error {
 
 	if app.config.env == "production" {
 		handler = instana.TracingHandlerFunc(
-			instana.NewSensor("spam-evaluator-svc"),
+			instana.NewSensor("bank-account-svc"),
 			"/",
 			func(w http.ResponseWriter, r *http.Request) {
 				mux.ServeHTTP(w, r)

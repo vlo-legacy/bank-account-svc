@@ -316,7 +316,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/store.BankAccountBlacklist"
+                            "$ref": "#/definitions/store.BankAccountResponseAdmin"
                         }
                     }
                 }
@@ -611,6 +611,38 @@ const docTemplate = `{
                 },
                 "user_name": {
                     "type": "string"
+                }
+            }
+        },
+        "store.BankAccountResponseAdmin": {
+            "type": "object",
+            "properties": {
+                "account_name": {
+                    "type": "string"
+                },
+                "account_number": {
+                    "type": "string"
+                },
+                "bank_code": {
+                    "type": "string"
+                },
+                "bank_id": {
+                    "type": "string"
+                },
+                "bank_name": {
+                    "type": "string"
+                },
+                "classification": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "verified": {
+                    "type": "boolean"
                 }
             }
         },

@@ -3,7 +3,7 @@ package main
 import (
 	"net/http"
 
-	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/store"
 
 	"github.com/google/uuid"
 )

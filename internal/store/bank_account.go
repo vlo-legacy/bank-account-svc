@@ -27,6 +27,18 @@ type BankAccount struct {
 	UpdatedBy      *uuid.UUID `json:"updated_by,omitempty"`
 }
 
+type BankAccountResponseAdmin struct {
+	ID             uuid.UUID `json:"id"`
+	AccountNumber  string    `json:"account_number"`
+	BankID         uuid.UUID `json:"bank_id"`
+	AccountName    string    `json:"account_name"`
+	Classification string    `json:"classification"`
+	Verified       bool      `json:"verified"`
+	CreatedAt      time.Time `json:"created_at"`
+	BankName       string    `json:"bank_name"`
+	BankCode       string    `json:"bank_code"`
+}
+
 type BankAccountCreateRequest struct {
 	AccountNumber  string     `json:"account_number" binding:"required"`
 	BankID         uuid.UUID  `json:"bank_id" binding:"required"`
@@ -469,4 +481,52 @@ func (s *BankAccountStore) Exists(ctx context.Context, accountNumber string) (bo
 	}
 
 	return exists, nil
+}
+
+func (s *BankAccountStore) GetListByAdmin(ctx context.Context, accountNumber *string, pg PaginatedQuery) ([]BankAccountResponseAdmin, Metadata, error) {
+	conditions := []string{}
+
+	if len(*accountNumber) > 0 {
+		conditions = append(conditions, fmt.Sprintf("AND account_number = '%s'", *accountNumber))
+	}
+	query := `
+		SELECT COUNT(*) OVER(), ba.id, ba.account_number, ba.bank_id, ba.account_name, ba.classification, 
+			ba.verified, ba.created_at, bank.name as bank_name, bank.code as bank_code
+		FROM bank_account ba
+		LEFT JOIN bank ON bank.id = ba.bank_id
+		WHERE 1=1 %s
+		ORDER BY ba.created_at DESC
+		LIMIT $1 OFFSET $2
+	`
+
+	query = fmt.Sprintf(query, strings.Join(conditions, " "))
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	rows, err := s.db.QueryContext(ctx, query, pg.limit(), pg.offset())
+	if err != nil {
+		return nil, Metadata{}, fmt.Errorf("get bank accounts list by admin: %w", err)
+	}
+	defer rows.Close()
+
+	var totalRecords int
+	bankAccounts := []BankAccountResponseAdmin{}
+
+	for rows.Next() {
+		var bankAccount BankAccountResponseAdmin
+		if err := rows.Scan(&totalRecords, &bankAccount.ID, &bankAccount.AccountNumber, &bankAccount.BankID,
+			&bankAccount.AccountName, &bankAccount.Classification, &bankAccount.Verified, &bankAccount.CreatedAt,
+			&bankAccount.BankName, &bankAccount.BankCode); err != nil {
+			return nil, Metadata{}, fmt.Errorf("scan bank account: %w", err)
+		}
+		bankAccounts = append(bankAccounts, bankAccount)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, Metadata{}, fmt.Errorf("rows error: %w", err)
+	}
+
+	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
+	return bankAccounts, metadata, nil
 }

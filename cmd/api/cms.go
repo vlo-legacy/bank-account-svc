@@ -3,9 +3,8 @@ package main
 import (
 	"errors"
 	"net/http"
-	"strconv"
 
-	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/store"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -253,7 +252,7 @@ func (app *application) createAdminBankBlacklistHandler(w http.ResponseWriter, r
 //	@Param			status			query		int		false	"Status (0: pending, 1: approved, 2: rejected)"
 //	@Param			page			query		int		false	"Page number"
 //	@Param			pageSize		query		int		false	"Page size"
-//	@Success		200				{object}	store.BankAccountBlacklist
+//	@Success		200				{object}	store.BankAccountResponseAdmin
 //	@Security		UserIDHeader
 //	@Router			/v1/cms/bank-account [get]
 func (app *application) getBankAccountBlacklistCmsHandler(w http.ResponseWriter, r *http.Request) {
@@ -272,17 +271,7 @@ func (app *application) getBankAccountBlacklistCmsHandler(w http.ResponseWriter,
 		Page:     1,
 	}
 
-	var statusInt *int = nil
-	if len(status) > 0 {
-		atoiStatus, err := strconv.Atoi(status)
-		if err != nil {
-			app.badRequestResponse(w, r, errors.New("invalid status value, must be 0 or 1 or 2"))
-			return
-		}
-		statusInt = &atoiStatus
-	}
-
-	blacklist, metadata, err := app.store.BankAccountBlacklists.GetListByAdmin(ctx, &accountNumber, statusInt, pg)
+	blacklist, metadata, err := app.store.BankAccounts.GetListByAdmin(ctx, &accountNumber, pg)
 	if err != nil {
 		app.internalServerError(w, r, err)
 		return

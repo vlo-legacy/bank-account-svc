@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/segmentio/kafka-go"
-	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/store"
 )
 
 type UserData struct {

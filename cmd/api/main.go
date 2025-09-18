@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/db"
-	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/env"
-	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/db"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/env"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/store"
 
 	"github.com/golang-migrate/migrate/v4"
 	instana "github.com/instana/go-sensor"
@@ -77,7 +77,7 @@ func startApp() {
 
 	if cfg.env == "production" {
 		instana.InitCollector(&instana.Options{
-			Service:           "spam-evaluator-svc",
+			Service:           "bank-account-svc",
 			EnableAutoProfile: true,
 			Tracer:            instana.TracerOptions{},
 		})

@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/consts"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/consts"
 )
 
 type ActionLog struct {

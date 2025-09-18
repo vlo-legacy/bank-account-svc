@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"time"
 
-	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/consts"
-	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/httputils"
-	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/logging"
-	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/store"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/consts"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/httputils"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/logging"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/store"
 
 	"github.com/google/uuid"
 	instana "github.com/instana/go-sensor"
@@ -79,7 +79,7 @@ func (app *application) writeActionLogToKafka(log logging.ActionLog, userID uuid
 func instanaChiMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Sử dụng Instana's built-in HTTP instrumentation
-		instana.TracingHandlerFunc(instana.NewSensor("spam-evaluator-svc"), r.URL.Path,
+		instana.TracingHandlerFunc(instana.NewSensor("bank-account-svc"), r.URL.Path,
 			func(w http.ResponseWriter, r *http.Request) {
 				next.ServeHTTP(w, r)
 			})(w, r)

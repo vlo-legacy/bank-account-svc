@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"gitlab.osdev.cloud/f19/vlo/be/spam-evaluator-svc/internal/env"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/env"
 )
 
 var (
@@ -40,6 +40,8 @@ type Storage struct {
 		Update(ctx context.Context, id uuid.UUID, req *BankAccountUpdateRequest) (*BankAccount, error)
 		Delete(ctx context.Context, id uuid.UUID, deletedBy *uuid.UUID) error
 		Exists(ctx context.Context, accountNumber string) (bool, error)
+
+		GetListByAdmin(ctx context.Context, accountNumber *string, pg PaginatedQuery) ([]BankAccountResponseAdmin, Metadata, error)
 	}
 	BankAccountBlacklists interface {
 		Create(ctx context.Context, req *BankAccountBlacklistCreateRequest) (*BankAccountBlacklistResponse, error)
