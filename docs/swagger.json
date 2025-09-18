@@ -1,0 +1,639 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "title": "API Documentation",
+        "contact": {}
+    },
+    "paths": {
+        "/health": {
+            "get": {
+                "description": "Healthcheck endpoint",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "ops"
+                ],
+                "summary": "Healthcheck",
+                "responses": {
+                    "200": {
+                        "description": "ok",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/bank-account": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Get a bank account blacklist entry",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "bank-account"
+                ],
+                "summary": "Get bank account blacklist",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Account number to filter by",
+                        "name": "account_number",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Status to filter by (0 or 1)",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.BankAccountBlacklist"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/bank-account/count": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Get a bank account blacklist entry by account number",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "bank-account"
+                ],
+                "summary": "Get bank account blacklist by account number",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bank account blacklist",
+                        "name": "accountNumber",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Bank ID (UUID)",
+                        "name": "bankId",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.BankAccountBlacklist"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/bank-account/reports": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Get a bank account report",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "bank-account"
+                ],
+                "summary": "Get bank account report",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bank account",
+                        "name": "accountNumber",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Bank ID (UUID)",
+                        "name": "bankId",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/store.ReportByAccount"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/bank-account/simple": {
+            "post": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Create a new bank account blacklist entry without evidence",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "bank-account"
+                ],
+                "summary": "Create bank account blacklist (simplified)",
+                "parameters": [
+                    {
+                        "description": "Bank account blacklist payload",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/main.CreateBankAccountBlacklistSimpleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/store.BankAccountBlacklist"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/bank-account/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Get a bank account blacklist entry by id",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "bank-account"
+                ],
+                "summary": "Get bank account blacklist by id",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bank account blacklist id (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.BankAccountBlacklistDetail"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/cms/bank-account": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Get a bank account blacklist entry by admin",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Get bank account blacklist by admin",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bank account blacklist",
+                        "name": "accountNumber",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Status (0: pending, 1: approved, 2: rejected)",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.BankAccountBlacklist"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/cms/bank-account/accept-spam/{id}": {
+            "post": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Accept a spam request",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Accept spam request",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Reason for accepting spam",
+                        "name": "reason",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/main.AcceptSpamRequestBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/v1/cms/bank-account/create": {
+            "post": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Create a new bank account blacklist entry by admin with auto-approval and bank account creation",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Create bank account blacklist by admin",
+                "parameters": [
+                    {
+                        "description": "Admin bank blacklist payload",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/main.CreateAdminBankBlacklistRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/store.BankAccountBlacklist"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/cms/bank-account/reject-spam/{id}": {
+            "post": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Reject a spam request",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Reject spam request",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Reason for rejecting spam",
+                        "name": "reason",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/main.AcceptSpamRequestBody"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "main.AcceptSpamRequestBody": {
+            "type": "object",
+            "required": [
+                "reason"
+            ],
+            "properties": {
+                "reason": {
+                    "type": "string",
+                    "maxLength": 500
+                }
+            }
+        },
+        "main.CreateAdminBankBlacklistRequest": {
+            "type": "object",
+            "required": [
+                "account_name",
+                "account_number",
+                "bank_id",
+                "country_code"
+            ],
+            "properties": {
+                "account_name": {
+                    "type": "string",
+                    "maxLength": 255
+                },
+                "account_number": {
+                    "type": "string",
+                    "maxLength": 100
+                },
+                "account_type": {
+                    "type": "integer",
+                    "default": 0,
+                    "enum": [
+                        0,
+                        1,
+                        2
+                    ]
+                },
+                "bank_id": {
+                    "type": "string"
+                },
+                "classification": {
+                    "type": "integer",
+                    "default": 0,
+                    "enum": [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4
+                    ]
+                },
+                "country_code": {
+                    "type": "string",
+                    "maxLength": 10
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 1000
+                },
+                "reason": {
+                    "type": "string",
+                    "maxLength": 500
+                }
+            }
+        },
+        "main.CreateBankAccountBlacklistSimpleRequest": {
+            "type": "object",
+            "required": [
+                "account_number",
+                "bank_id",
+                "country_code"
+            ],
+            "properties": {
+                "account_name": {
+                    "type": "string",
+                    "maxLength": 255
+                },
+                "account_number": {
+                    "type": "string",
+                    "maxLength": 100
+                },
+                "account_type": {
+                    "type": "string",
+                    "default": "0",
+                    "enum": [
+                        "0",
+                        "1",
+                        "2"
+                    ]
+                },
+                "bank_id": {
+                    "type": "string"
+                },
+                "country_code": {
+                    "type": "string",
+                    "maxLength": 10
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 1000
+                }
+            }
+        },
+        "store.BankAccountBlacklist": {
+            "type": "object",
+            "properties": {
+                "account_name": {
+                    "type": "string"
+                },
+                "account_number": {
+                    "type": "string"
+                },
+                "bank_code": {
+                    "type": "string"
+                },
+                "bank_id": {
+                    "type": "string"
+                },
+                "bank_image_url": {
+                    "type": "string"
+                },
+                "bank_name": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "integer"
+                }
+            }
+        },
+        "store.BankAccountBlacklistDetail": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "phone": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "spam_type": {
+                    "type": "integer"
+                },
+                "user_id": {
+                    "type": "string"
+                },
+                "user_name": {
+                    "type": "string"
+                }
+            }
+        },
+        "store.ReportByAccount": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "full_name": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "integer"
+                },
+                "user_id_reported": {
+                    "type": "string"
+                }
+            }
+        }
+    },
+    "securityDefinitions": {
+        "UserIDHeader": {
+            "description": "User ID passed via custom header",
+            "type": "apiKey",
+            "name": "X-Identity-Id",
+            "in": "header"
+        }
+    }
+}

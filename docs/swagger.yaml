@@ -1,0 +1,417 @@
+definitions:
+  main.AcceptSpamRequestBody:
+    properties:
+      reason:
+        maxLength: 500
+        type: string
+    required:
+    - reason
+    type: object
+  main.CreateAdminBankBlacklistRequest:
+    properties:
+      account_name:
+        maxLength: 255
+        type: string
+      account_number:
+        maxLength: 100
+        type: string
+      account_type:
+        default: 0
+        enum:
+        - 0
+        - 1
+        - 2
+        type: integer
+      bank_id:
+        type: string
+      classification:
+        default: 0
+        enum:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        type: integer
+      country_code:
+        maxLength: 10
+        type: string
+      description:
+        maxLength: 1000
+        type: string
+      reason:
+        maxLength: 500
+        type: string
+    required:
+    - account_name
+    - account_number
+    - bank_id
+    - country_code
+    type: object
+  main.CreateBankAccountBlacklistSimpleRequest:
+    properties:
+      account_name:
+        maxLength: 255
+        type: string
+      account_number:
+        maxLength: 100
+        type: string
+      account_type:
+        default: "0"
+        enum:
+        - "0"
+        - "1"
+        - "2"
+        type: string
+      bank_id:
+        type: string
+      country_code:
+        maxLength: 10
+        type: string
+      description:
+        maxLength: 1000
+        type: string
+    required:
+    - account_number
+    - bank_id
+    - country_code
+    type: object
+  store.BankAccountBlacklist:
+    properties:
+      account_name:
+        type: string
+      account_number:
+        type: string
+      bank_code:
+        type: string
+      bank_id:
+        type: string
+      bank_image_url:
+        type: string
+      bank_name:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      status:
+        type: integer
+    type: object
+  store.BankAccountBlacklistDetail:
+    properties:
+      avatar:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      phone:
+        type: string
+      reason:
+        type: string
+      spam_type:
+        type: integer
+      user_id:
+        type: string
+      user_name:
+        type: string
+    type: object
+  store.ReportByAccount:
+    properties:
+      avatar:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      full_name:
+        type: string
+      status:
+        type: integer
+      user_id_reported:
+        type: string
+    type: object
+info:
+  contact: {}
+  title: API Documentation
+paths:
+  /health:
+    get:
+      description: Healthcheck endpoint
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: ok
+          schema:
+            type: string
+      summary: Healthcheck
+      tags:
+      - ops
+  /v1/bank-account:
+    get:
+      consumes:
+      - application/json
+      description: Get a bank account blacklist entry
+      parameters:
+      - description: Account number to filter by
+        in: query
+        name: account_number
+        type: string
+      - description: Status to filter by (0 or 1)
+        in: query
+        name: status
+        type: integer
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.BankAccountBlacklist'
+      security:
+      - UserIDHeader: []
+      summary: Get bank account blacklist
+      tags:
+      - bank-account
+  /v1/bank-account/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Get a bank account blacklist entry by id
+      parameters:
+      - description: Bank account blacklist id (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.BankAccountBlacklistDetail'
+      security:
+      - UserIDHeader: []
+      summary: Get bank account blacklist by id
+      tags:
+      - bank-account
+  /v1/bank-account/count:
+    get:
+      consumes:
+      - application/json
+      description: Get a bank account blacklist entry by account number
+      parameters:
+      - description: Bank account blacklist
+        in: query
+        name: accountNumber
+        required: true
+        type: string
+      - description: Bank ID (UUID)
+        in: query
+        name: bankId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.BankAccountBlacklist'
+      security:
+      - UserIDHeader: []
+      summary: Get bank account blacklist by account number
+      tags:
+      - bank-account
+  /v1/bank-account/reports:
+    get:
+      consumes:
+      - application/json
+      description: Get a bank account report
+      parameters:
+      - description: Bank account
+        in: query
+        name: accountNumber
+        required: true
+        type: string
+      - description: Bank ID (UUID)
+        in: query
+        name: bankId
+        required: true
+        type: string
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/store.ReportByAccount'
+            type: array
+      security:
+      - UserIDHeader: []
+      summary: Get bank account report
+      tags:
+      - bank-account
+  /v1/bank-account/simple:
+    post:
+      consumes:
+      - application/json
+      description: Create a new bank account blacklist entry without evidence
+      parameters:
+      - description: Bank account blacklist payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/main.CreateBankAccountBlacklistSimpleRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/store.BankAccountBlacklist'
+      security:
+      - UserIDHeader: []
+      summary: Create bank account blacklist (simplified)
+      tags:
+      - bank-account
+  /v1/cms/bank-account:
+    get:
+      consumes:
+      - application/json
+      description: Get a bank account blacklist entry by admin
+      parameters:
+      - description: Bank account blacklist
+        in: query
+        name: accountNumber
+        type: string
+      - description: 'Status (0: pending, 1: approved, 2: rejected)'
+        in: query
+        name: status
+        type: integer
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.BankAccountBlacklist'
+      security:
+      - UserIDHeader: []
+      summary: Get bank account blacklist by admin
+      tags:
+      - cms
+  /v1/cms/bank-account/accept-spam/{id}:
+    post:
+      consumes:
+      - application/json
+      description: Accept a spam request
+      parameters:
+      - description: ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Reason for accepting spam
+        in: body
+        name: reason
+        required: true
+        schema:
+          $ref: '#/definitions/main.AcceptSpamRequestBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+      security:
+      - UserIDHeader: []
+      summary: Accept spam request
+      tags:
+      - cms
+  /v1/cms/bank-account/create:
+    post:
+      consumes:
+      - application/json
+      description: Create a new bank account blacklist entry by admin with auto-approval
+        and bank account creation
+      parameters:
+      - description: Admin bank blacklist payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/main.CreateAdminBankBlacklistRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/store.BankAccountBlacklist'
+      security:
+      - UserIDHeader: []
+      summary: Create bank account blacklist by admin
+      tags:
+      - cms
+  /v1/cms/bank-account/reject-spam/{id}:
+    post:
+      consumes:
+      - application/json
+      description: Reject a spam request
+      parameters:
+      - description: ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Reason for rejecting spam
+        in: body
+        name: reason
+        required: true
+        schema:
+          $ref: '#/definitions/main.AcceptSpamRequestBody'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+      security:
+      - UserIDHeader: []
+      summary: Reject spam request
+      tags:
+      - cms
+securityDefinitions:
+  UserIDHeader:
+    description: User ID passed via custom header
+    in: header
+    name: X-Identity-Id
+    type: apiKey
+swagger: "2.0"
