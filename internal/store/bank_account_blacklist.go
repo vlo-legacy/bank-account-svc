@@ -119,17 +119,17 @@ func (s *BankAccountBlacklistStore) HasUserReportedAccount(ctx context.Context, 
 	return exists, nil
 }
 
-func (s *BankAccountBlacklistStore) AcceptSpam(ctx context.Context, accountNumber string, status int, updatedBy *uuid.UUID) error {
+func (s *BankAccountBlacklistStore) AcceptSpam(ctx context.Context, id uuid.UUID, status int, updatedBy *uuid.UUID) error {
 	query := `
 		UPDATE bank_blacklist 
 		SET status = $2, updated_at = NOW(), approved_by = $3
-		WHERE account_number = $1
+		WHERE id = $1 AND status = 0
 	`
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
-	result, err := s.db.ExecContext(ctx, query, accountNumber, status, updatedBy)
+	result, err := s.db.ExecContext(ctx, query, id, status, updatedBy)
 	if err != nil {
 		return fmt.Errorf("accept spam: %w", err)
 	}

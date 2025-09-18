@@ -109,7 +109,7 @@ func (app *application) mount() http.Handler {
 	r.Route("/v1", func(r chi.Router) {
 		r.Use(app.UserContextMiddleware)
 
-		r.Route("/bank-account-blacklist", func(r chi.Router) {
+		r.Route("/bank-account", func(r chi.Router) {
 			r.Post("/", app.WithActionLog("createBankAccountBlacklist")(app.createBankAccountBlacklistHandler))
 			r.Post("/simple", app.WithActionLog("createBankAccountBlacklistSimple")(app.createBankAccountBlacklistSimpleHandler))
 			r.Get("/", app.WithActionLog("getBlackAccountBlacklist")(app.getBankAccountBlacklistHandler))
@@ -120,9 +120,9 @@ func (app *application) mount() http.Handler {
 
 		// Moderator-only endpoints
 		r.Route("/cms", func(r chi.Router) {
-			r.Route("/bank-account-blacklist", func(r chi.Router) {
-				r.Patch("/accept-spam", app.WithActionLog("acceptSpamRequest")(app.acceptSpamRequestHandler))
-				r.Patch("/reject-spam", app.WithActionLog("rejectSpamRequest")(app.rejectSpamRequestHandler))
+			r.Route("/bank-account", func(r chi.Router) {
+				r.Post("/accept-spam/{id}", app.WithActionLog("acceptSpamRequest")(app.acceptSpamRequestHandler))
+				r.Post("/reject-spam/{id}", app.WithActionLog("rejectSpamRequest")(app.rejectSpamRequestHandler))
 				r.Get("/", app.getBankAccountBlacklistCmsHandler)
 
 				r.Post("/create", app.WithActionLog("createAdminBankBlacklist")(app.createAdminBankBlacklistHandler))
