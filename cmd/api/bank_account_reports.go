@@ -438,35 +438,44 @@ func (app *application) getReportsHandler(w http.ResponseWriter, r *http.Request
 	}
 }
 
-// GetBankAccountBlacklistById godoc
+// GetBankAccountBlacklistByAccountNumber godoc
 //
-//	@Summary		Get bank account blacklist by id
-//	@Description	Get a bank account blacklist entry by id
+//	@Summary		Get bank account blacklist by account number
+//	@Description	Get a bank account blacklist entry by account number
 //	@Tags			bank-account
 //	@Accept			json
 //	@Produce		json
-//	@Param			id	path		string	true	"Bank account blacklist id (UUID)"
-//	@Success		200	{object}	store.BankAccountBlacklistDetail
+//	@Param			accountNumber	path		string	true	"Bank account number"
+//	@Param			bankId			query		string	true	"Bank ID (UUID)"
+//	@Success		200				{object}	store.BankAccountBlacklistDetail
 //	@Security		UserIDHeader
-//	@Router			/v1/bank-account/{id} [get]
-func (app *application) getBankAccountBlacklistByIdHandler(w http.ResponseWriter, r *http.Request) {
-	idStr := chi.URLParam(r, "id")
-	if idStr == "" {
-		app.badRequestResponse(w, r, errors.New("id is required"))
+//	@Router			/v1/bank-account/{accountNumber} [get]
+func (app *application) getBankAccountBlacklistByAccountNumberHandler(w http.ResponseWriter, r *http.Request) {
+	accountNumber := chi.URLParam(r, "accountNumber")
+	if accountNumber == "" {
+		app.badRequestResponse(w, r, errors.New("accountNumber is required"))
 		return
 	}
 
-	id, err := uuid.Parse(idStr)
+	bankIdStr := r.URL.Query().Get("bankId")
+	if bankIdStr == "" {
+		app.badRequestResponse(w, r, errors.New("bankId query parameter is required"))
+		return
+	}
+
+	bankID, err := uuid.Parse(bankIdStr)
 	if err != nil {
-		app.badRequestResponse(w, r, errors.New("invalid id format"))
+		app.badRequestResponse(w, r, errors.New("invalid bankId format"))
 		return
 	}
 
 	ctx := r.Context()
 
-	blacklist, err := app.store.BankAccountBlacklists.GetByID(ctx, id)
-	if err != nil {
-		app.logger.Errorw("get bank account blacklist by id", "error", err)
+	userID := getUserIdFromContext(r)
+
+	blacklist, err := app.store.BankAccountBlacklists.GetByID(ctx, userID, accountNumber, bankID)
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		app.logger.Errorw("get bank account blacklist by account number", "error", err)
 		app.internalServerError(w, r, err)
 		return
 	}

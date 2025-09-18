@@ -50,7 +50,7 @@ type Storage struct {
 		GetListByAdmin(ctx context.Context, accountNumber *string, status *int, pg PaginatedQuery) ([]BankAccountBlacklist, Metadata, error)
 		GetByReportByAccount(ctx context.Context, bankID uuid.UUID, accountNumber string, pg PaginatedQuery) ([]ReportByAccount, Metadata, error)
 		CountReportByAccountNumber(ctx context.Context, bankID uuid.UUID, accountNumber string) (int, error)
-		GetByID(ctx context.Context, id uuid.UUID) (*BankAccountBlacklistDetail, error)
+		GetByID(ctx context.Context, userId uuid.UUID, accountNumber string, bankID uuid.UUID) (*BankAccountBlacklistDetail, error)
 	}
 }
 
