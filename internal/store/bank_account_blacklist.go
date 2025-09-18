@@ -348,17 +348,17 @@ func (s *BankAccountBlacklistStore) GetByID(ctx context.Context, userId uuid.UUI
 	return &blacklist, err
 }
 
-func (s *BankAccountBlacklistStore) UpdateLabel(ctx context.Context, id uuid.UUID, label int, reason *string) error {
+func (s *BankAccountBlacklistStore) UpdateLabel(ctx context.Context, id uuid.UUID, label int) error {
 	query := `
 		UPDATE bank_account 
-		SET classification = $2
+		SET classification = $2, updated_at = NOW()
 		WHERE id = $1
 	`
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
-	result, err := s.db.ExecContext(ctx, query, id, label, reason)
+	result, err := s.db.ExecContext(ctx, query, id, label)
 	if err != nil {
 		return fmt.Errorf("update label: %w", err)
 	}

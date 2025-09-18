@@ -326,7 +326,7 @@ func (app *application) updateLabelAdminBankBlacklistHandler(w http.ResponseWrit
 		return
 	}
 
-	err = app.store.BankAccountBlacklists.UpdateLabel(r.Context(), rowId, label, payload.Reason)
+	err = app.store.BankAccountBlacklists.UpdateLabel(r.Context(), rowId, label)
 	if err == store.ErrNotFound {
 		app.notFoundResponse(w, r, err)
 		return

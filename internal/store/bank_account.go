@@ -530,3 +530,30 @@ func (s *BankAccountStore) GetListByAdmin(ctx context.Context, accountNumber *st
 	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
 	return bankAccounts, metadata, nil
 }
+
+func (s *BankAccountStore) UpdateReason(ctx context.Context, id uuid.UUID, reason string) error {
+	query := `
+		UPDATE bank_account 
+		SET reason = $2, updated_at = NOW()
+		WHERE id = $1
+	`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	result, err := s.db.ExecContext(ctx, query, id, reason)
+	if err != nil {
+		return fmt.Errorf("update reason: %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("get rows affected: %w", err)
+	}
+
+	if rowsAffected == 0 {
+		return ErrNotFound
+	}
+
+	return nil
+}

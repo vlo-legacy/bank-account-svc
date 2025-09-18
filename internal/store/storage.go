@@ -42,6 +42,7 @@ type Storage struct {
 		Exists(ctx context.Context, accountNumber string, bankID uuid.UUID) (bool, error)
 
 		GetListByAdmin(ctx context.Context, accountNumber *string, pg PaginatedQuery) ([]BankAccountResponseAdmin, Metadata, error)
+		UpdateReason(ctx context.Context, id uuid.UUID, reason string) error
 	}
 	BankAccountBlacklists interface {
 		Create(ctx context.Context, req *BankAccountBlacklistCreateRequest) (*BankAccountBlacklistResponse, error)
@@ -52,7 +53,7 @@ type Storage struct {
 		CountReportByAccountNumber(ctx context.Context, bankID uuid.UUID, accountNumber string) (int, error)
 		GetByID(ctx context.Context, userId uuid.UUID, accountNumber string, bankID *uuid.UUID, bankCode *string) (*BankAccountBlacklistDetail, error)
 
-		UpdateLabel(ctx context.Context, id uuid.UUID, label int, reason *string) error
+		UpdateLabel(ctx context.Context, id uuid.UUID, label int) error
 	}
 }
 
