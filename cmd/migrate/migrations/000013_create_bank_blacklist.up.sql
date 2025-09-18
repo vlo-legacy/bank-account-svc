@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS bank_blacklist (
   description TEXT,
   evidence TEXT,
 
+  spam_type SMALLINT NOT NULL DEFAULT 0 CHECK (spam_type IN (0, 1, 2, 3)),
+
   status SMALLINT NOT NULL DEFAULT 0 CHECK (status IN (-1, 0, 1, 2)),
   created_at TIMESTAMPTZ(6) NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ(6) NOT NULL DEFAULT NOW(),
@@ -25,6 +27,7 @@ CREATE TABLE IF NOT EXISTS bank_blacklist (
 
 COMMENT ON COLUMN bank_blacklist.status IS '-1: deleted, 0: pending, 1: accepted, 2: rejected';
 COMMENT ON COLUMN bank_blacklist.account_type IS '0: personal, 1: business, 2: unknown';
+COMMENT ON COLUMN bank_blacklist.spam_type IS '0: normal, 1: spam, 2: scam, 3: warning';
 
 -- Create indexes for bank_blacklist table
 CREATE INDEX IF NOT EXISTS idx_bank_blacklist_bank_id ON bank_blacklist(bank_id);
