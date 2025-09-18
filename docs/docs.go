@@ -35,7 +35,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/bank-account-blacklist": {
+        "/v1/bank-account": {
             "get": {
                 "security": [
                     {
@@ -50,7 +50,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "bank-account-blacklist"
+                    "bank-account"
                 ],
                 "summary": "Get bank account blacklist",
                 "parameters": [
@@ -94,7 +94,7 @@ const docTemplate = `{
                         "UserIDHeader": []
                     }
                 ],
-                "description": "Create a new bank account blacklist entry with optional image evidence",
+                "description": "Create a new bank account entry with optional image evidence",
                 "consumes": [
                     "multipart/form-data"
                 ],
@@ -102,9 +102,9 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "bank-account-blacklist"
+                    "bank-account"
                 ],
-                "summary": "Create bank account blacklist",
+                "summary": "Create bank account",
                 "parameters": [
                     {
                         "type": "string",
@@ -166,7 +166,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/bank-account-blacklist/count": {
+        "/v1/bank-account/count": {
             "get": {
                 "security": [
                     {
@@ -181,7 +181,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "bank-account-blacklist"
+                    "bank-account"
                 ],
                 "summary": "Get bank account blacklist by account number",
                 "parameters": [
@@ -217,14 +217,14 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/bank-account-blacklist/reports": {
+        "/v1/bank-account/reports": {
             "get": {
                 "security": [
                     {
                         "UserIDHeader": []
                     }
                 ],
-                "description": "Get a bank account blacklist report",
+                "description": "Get a bank account report",
                 "consumes": [
                     "application/json"
                 ],
@@ -232,13 +232,13 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "bank-account-blacklist"
+                    "bank-account"
                 ],
-                "summary": "Get bank account blacklist report",
+                "summary": "Get bank account report",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Bank account blacklist",
+                        "description": "Bank account",
                         "name": "accountNumber",
                         "in": "query",
                         "required": true
@@ -276,7 +276,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/bank-account-blacklist/simple": {
+        "/v1/bank-account/simple": {
             "post": {
                 "security": [
                     {
@@ -291,7 +291,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "bank-account-blacklist"
+                    "bank-account"
                 ],
                 "summary": "Create bank account blacklist (simplified)",
                 "parameters": [
@@ -315,7 +315,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/bank-account-blacklist/{id}": {
+        "/v1/bank-account/{id}": {
             "get": {
                 "security": [
                     {
@@ -330,7 +330,7 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "tags": [
-                    "bank-account-blacklist"
+                    "bank-account"
                 ],
                 "summary": "Get bank account blacklist by id",
                 "parameters": [
@@ -352,7 +352,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/cms/bank-account-blacklist": {
+        "/v1/cms/bank-account": {
             "get": {
                 "security": [
                     {
@@ -406,7 +406,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/cms/bank-account-blacklist/accept-spam/{id}": {
+        "/v1/cms/bank-account/accept-spam/{id}": {
             "post": {
                 "security": [
                     {
@@ -440,7 +440,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/cms/bank-account-blacklist/create": {
+        "/v1/cms/bank-account/create": {
             "post": {
                 "security": [
                     {
@@ -479,7 +479,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/cms/bank-account-blacklist/reject-spam/{id}": {
+        "/v1/cms/bank-account/reject-spam/{id}": {
             "post": {
                 "security": [
                     {

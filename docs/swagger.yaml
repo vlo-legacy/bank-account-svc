@@ -139,7 +139,7 @@ paths:
       summary: Healthcheck
       tags:
       - ops
-  /v1/bank-account-blacklist:
+  /v1/bank-account:
     get:
       consumes:
       - application/json
@@ -172,11 +172,11 @@ paths:
       - UserIDHeader: []
       summary: Get bank account blacklist
       tags:
-      - bank-account-blacklist
+      - bank-account
     post:
       consumes:
       - multipart/form-data
-      description: Create a new bank account blacklist entry with optional image evidence
+      description: Create a new bank account entry with optional image evidence
       parameters:
       - description: Bank ID (UUID)
         in: formData
@@ -221,10 +221,10 @@ paths:
             $ref: '#/definitions/store.BankAccountBlacklist'
       security:
       - UserIDHeader: []
-      summary: Create bank account blacklist
+      summary: Create bank account
       tags:
-      - bank-account-blacklist
-  /v1/bank-account-blacklist/{id}:
+      - bank-account
+  /v1/bank-account/{id}:
     get:
       consumes:
       - application/json
@@ -246,8 +246,8 @@ paths:
       - UserIDHeader: []
       summary: Get bank account blacklist by id
       tags:
-      - bank-account-blacklist
-  /v1/bank-account-blacklist/count:
+      - bank-account
+  /v1/bank-account/count:
     get:
       consumes:
       - application/json
@@ -279,14 +279,14 @@ paths:
       - UserIDHeader: []
       summary: Get bank account blacklist by account number
       tags:
-      - bank-account-blacklist
-  /v1/bank-account-blacklist/reports:
+      - bank-account
+  /v1/bank-account/reports:
     get:
       consumes:
       - application/json
-      description: Get a bank account blacklist report
+      description: Get a bank account report
       parameters:
-      - description: Bank account blacklist
+      - description: Bank account
         in: query
         name: accountNumber
         required: true
@@ -315,10 +315,10 @@ paths:
             type: array
       security:
       - UserIDHeader: []
-      summary: Get bank account blacklist report
+      summary: Get bank account report
       tags:
-      - bank-account-blacklist
-  /v1/bank-account-blacklist/simple:
+      - bank-account
+  /v1/bank-account/simple:
     post:
       consumes:
       - application/json
@@ -341,8 +341,8 @@ paths:
       - UserIDHeader: []
       summary: Create bank account blacklist (simplified)
       tags:
-      - bank-account-blacklist
-  /v1/cms/bank-account-blacklist:
+      - bank-account
+  /v1/cms/bank-account:
     get:
       consumes:
       - application/json
@@ -376,7 +376,7 @@ paths:
       summary: Get bank account blacklist by admin
       tags:
       - cms
-  /v1/cms/bank-account-blacklist/accept-spam/{id}:
+  /v1/cms/bank-account/accept-spam/{id}:
     post:
       consumes:
       - application/json
@@ -397,7 +397,7 @@ paths:
       summary: Accept spam request
       tags:
       - cms
-  /v1/cms/bank-account-blacklist/create:
+  /v1/cms/bank-account/create:
     post:
       consumes:
       - application/json
@@ -422,7 +422,7 @@ paths:
       summary: Create bank account blacklist by admin
       tags:
       - cms
-  /v1/cms/bank-account-blacklist/reject-spam/{id}:
+  /v1/cms/bank-account/reject-spam/{id}:
     post:
       consumes:
       - application/json
