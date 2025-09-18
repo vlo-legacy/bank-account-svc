@@ -1,12 +1,4 @@
 definitions:
-  main.AcceptSpamRequestBody:
-    properties:
-      reason:
-        maxLength: 500
-        type: string
-    required:
-    - reason
-    type: object
   main.CreateAdminBankBlacklistRequest:
     properties:
       account_name:
@@ -391,33 +383,6 @@ paths:
       summary: Get bank account blacklist by admin
       tags:
       - cms
-  /v1/cms/bank-account/accept-spam/{id}:
-    post:
-      consumes:
-      - application/json
-      description: Accept a spam request
-      parameters:
-      - description: ID (UUID)
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: Reason for accepting spam
-        in: body
-        name: reason
-        required: true
-        schema:
-          $ref: '#/definitions/main.AcceptSpamRequestBody'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-      security:
-      - UserIDHeader: []
-      summary: Accept spam request
-      tags:
-      - cms
   /v1/cms/bank-account/create:
     post:
       consumes:
@@ -441,33 +406,6 @@ paths:
       security:
       - UserIDHeader: []
       summary: Create bank account blacklist by admin
-      tags:
-      - cms
-  /v1/cms/bank-account/reject-spam/{id}:
-    post:
-      consumes:
-      - application/json
-      description: Reject a spam request
-      parameters:
-      - description: ID (UUID)
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: Reason for rejecting spam
-        in: body
-        name: reason
-        required: true
-        schema:
-          $ref: '#/definitions/main.AcceptSpamRequestBody'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-      security:
-      - UserIDHeader: []
-      summary: Reject spam request
       tags:
       - cms
   /v1/cms/bank-account/update-label/{id}:

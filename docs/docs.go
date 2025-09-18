@@ -344,49 +344,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/cms/bank-account/accept-spam/{id}": {
-            "post": {
-                "security": [
-                    {
-                        "UserIDHeader": []
-                    }
-                ],
-                "description": "Accept a spam request",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "cms"
-                ],
-                "summary": "Accept spam request",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "ID (UUID)",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Reason for accepting spam",
-                        "name": "reason",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/main.AcceptSpamRequestBody"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            }
-        },
         "/v1/cms/bank-account/create": {
             "post": {
                 "security": [
@@ -422,49 +379,6 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/store.BankAccountBlacklist"
                         }
-                    }
-                }
-            }
-        },
-        "/v1/cms/bank-account/reject-spam/{id}": {
-            "post": {
-                "security": [
-                    {
-                        "UserIDHeader": []
-                    }
-                ],
-                "description": "Reject a spam request",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "cms"
-                ],
-                "summary": "Reject spam request",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "ID (UUID)",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Reason for rejecting spam",
-                        "name": "reason",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/main.AcceptSpamRequestBody"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
                     }
                 }
             }
@@ -514,18 +428,6 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "main.AcceptSpamRequestBody": {
-            "type": "object",
-            "required": [
-                "reason"
-            ],
-            "properties": {
-                "reason": {
-                    "type": "string",
-                    "maxLength": 500
-                }
-            }
-        },
         "main.CreateAdminBankBlacklistRequest": {
             "type": "object",
             "required": [

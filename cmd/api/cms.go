@@ -32,108 +32,6 @@ type UpdateLabelAdminBankBlacklistRequest struct {
 	Reason *string `json:"reason,omitempty" validate:"omitempty,max=500"`
 }
 
-// AcceptSpamRequest godoc
-//
-//	@Summary		Accept spam request
-//	@Description	Accept a spam request
-//	@Tags			cms
-//	@Accept			json
-//	@Produce		json
-//	@Param			id		path		string					true	"ID (UUID)"
-//	@Param			reason	body		AcceptSpamRequestBody	true	"Reason for accepting spam"
-//	@Success		200		{object}	nil
-//	@Security		UserIDHeader
-//	@Router			/v1/cms/bank-account/accept-spam/{id} [post]
-func (app *application) acceptSpamRequestHandler(w http.ResponseWriter, r *http.Request) {
-	StrId := chi.URLParam(r, "id")
-	if StrId == "" {
-		app.badRequestResponse(w, r, errors.New("id is required"))
-		return
-	}
-
-	rowId, err := uuid.Parse(StrId)
-	if err != nil {
-		app.badRequestResponse(w, r, errors.New("invalid id format"))
-		return
-	}
-
-	var payload AcceptSpamRequestBody
-	if err := readJSON(w, r, &payload); err != nil {
-		app.badRequestResponse(w, r, err)
-		return
-	}
-
-	currentUserID := getUserIdFromContext(r)
-
-	statusAccept := 1
-
-	err = app.store.BankAccountBlacklists.AcceptSpam(r.Context(), rowId, statusAccept, &currentUserID, payload.Reason)
-	if err == store.ErrNotFound {
-		app.notFoundResponse(w, r, err)
-		return
-	}
-	if err != nil {
-		app.internalServerError(w, r, err)
-		return
-	}
-
-	if err := app.jsonResponse(w, http.StatusOK, nil); err != nil {
-		app.internalServerError(w, r, err)
-		return
-	}
-}
-
-// AcceptSpamRequest godoc
-//
-//	@Summary		Reject spam request
-//	@Description	Reject a spam request
-//	@Tags			cms
-//	@Accept			json
-//	@Produce		json
-//	@Param			id		path		string					true	"ID (UUID)"
-//	@Param			reason	body		AcceptSpamRequestBody	true	"Reason for rejecting spam"
-//	@Success		200		{object}	nil
-//	@Security		UserIDHeader
-//	@Router			/v1/cms/bank-account/reject-spam/{id} [post]
-func (app *application) rejectSpamRequestHandler(w http.ResponseWriter, r *http.Request) {
-	StrId := chi.URLParam(r, "id")
-	if StrId == "" {
-		app.badRequestResponse(w, r, errors.New("id is required"))
-		return
-	}
-
-	rowId, err := uuid.Parse(StrId)
-	if err != nil {
-		app.badRequestResponse(w, r, errors.New("invalid id format"))
-		return
-	}
-
-	currentUserID := getUserIdFromContext(r)
-
-	statusReject := 2
-
-	var payload AcceptSpamRequestBody
-	if err := readJSON(w, r, &payload); err != nil {
-		app.badRequestResponse(w, r, err)
-		return
-	}
-
-	err = app.store.BankAccountBlacklists.AcceptSpam(r.Context(), rowId, statusReject, &currentUserID, payload.Reason)
-	if err == store.ErrNotFound {
-		app.notFoundResponse(w, r, err)
-		return
-	}
-	if err != nil {
-		app.internalServerError(w, r, err)
-		return
-	}
-
-	if err := app.jsonResponse(w, http.StatusOK, nil); err != nil {
-		app.internalServerError(w, r, err)
-		return
-	}
-}
-
 // CreateAdminBankBlacklist godoc
 //
 //	@Summary		Create bank account blacklist by admin
@@ -181,14 +79,14 @@ func (app *application) createAdminBankBlacklistHandler(w http.ResponseWriter, r
 	}
 
 	// Check if bank account already exists
-	existingAccount, err := app.store.BankAccounts.GetByAccountNumber(ctx, payload.AccountNumber)
+	existingAccount, err := app.store.BankAccounts.Exists(ctx, payload.AccountNumber, bankID)
 	if err != nil && err != store.ErrNotFound {
 		app.logger.Errorw("check existing bank account", "error", err)
 		app.internalServerError(w, r, err)
 		return
 	}
 
-	if existingAccount != nil {
+	if existingAccount {
 		app.badRequestResponse(w, r, errors.New("bank account already exists"))
 		return
 	}
@@ -200,45 +98,6 @@ func (app *application) createAdminBankBlacklistHandler(w http.ResponseWriter, r
 		app.internalServerError(w, r, err)
 		return
 	}
-
-	// Create blacklist entry with auto-approval
-	blacklistPayload := store.BankAccountBlacklistCreateRequest{
-		BankID:        bankID,
-		CountryCode:   payload.CountryCode,
-		AccountType:   payload.AccountType,
-		AccountName:   &payload.AccountName,
-		AccountNumber: payload.AccountNumber,
-		UserID:        adminID,
-		Description:   payload.Description,
-		CreatedBy:     &adminID,
-	}
-
-	// Create blacklist entry
-	blacklist, err := app.store.BankAccountBlacklists.Create(ctx, &blacklistPayload)
-	if err != nil {
-		app.logger.Errorw("create bank account blacklist admin", "error", err)
-		// Check if it's a duplicate report error
-		if errors.Is(err, store.ErrConflict) {
-			app.badRequestResponse(w, r, errors.New("this admin user has already reported this account number for this bank"))
-			return
-		}
-		app.internalServerError(w, r, err)
-		return
-	}
-
-	// Auto-approve the blacklist entry (status = 1 means approved)
-	err = app.store.BankAccountBlacklists.AcceptSpam(ctx, blacklist.ID, 1, &adminID, *payload.Description)
-	if err != nil {
-		app.logger.Errorw("auto-approve blacklist entry", "error", err)
-		app.internalServerError(w, r, err)
-		return
-	}
-
-	app.logger.Infow("admin created and approved bank blacklist",
-		"account_number", payload.AccountNumber,
-		"bank_account_id", bankAccount.ID,
-		"blacklist_id", blacklist.ID,
-		"admin_id", adminID)
 
 	if err := app.jsonResponse(w, http.StatusCreated, bankAccount); err != nil {
 		app.logger.Errorw("json response", "error", err)
@@ -326,7 +185,9 @@ func (app *application) updateLabelAdminBankBlacklistHandler(w http.ResponseWrit
 		return
 	}
 
-	err = app.store.BankAccountBlacklists.UpdateLabel(r.Context(), rowId, label)
+	adminID := getUserIdFromContext(r)
+
+	err = app.store.BankAccounts.UpdateLabel(r.Context(), rowId, label, &adminID)
 	if err == store.ErrNotFound {
 		app.notFoundResponse(w, r, err)
 		return

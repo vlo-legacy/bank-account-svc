@@ -127,33 +127,6 @@ func (s *BankAccountBlacklistStore) HasUserReportedAccount(ctx context.Context, 
 	return exists, nil
 }
 
-func (s *BankAccountBlacklistStore) AcceptSpam(ctx context.Context, id uuid.UUID, status int, updatedBy *uuid.UUID, reason string) error {
-	query := `
-		UPDATE bank_blacklist 
-		SET status = $2, updated_at = NOW(), approved_by = $3, reason = $4
-		WHERE id = $1 AND status = 0
-	`
-
-	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
-	defer cancel()
-
-	result, err := s.db.ExecContext(ctx, query, id, status, updatedBy, reason)
-	if err != nil {
-		return fmt.Errorf("accept spam: %w", err)
-	}
-
-	rowsAffected, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("get rows affected: %w", err)
-	}
-
-	if rowsAffected == 0 {
-		return ErrNotFound
-	}
-
-	return nil
-}
-
 func (s *BankAccountBlacklistStore) GetList(ctx context.Context, userID *uuid.UUID, accountNumber *string, status *int, pg PaginatedQuery) ([]BankAccountBlacklist, Metadata, error) {
 	conditions := []string{}
 
@@ -263,7 +236,7 @@ func (s *BankAccountBlacklistStore) GetListByAdmin(ctx context.Context, accountN
 
 func (s *BankAccountBlacklistStore) CountReportByAccountNumber(ctx context.Context, bankID *uuid.UUID, accountNumber string, bankCode *string) (int, error) {
 	query := `
-		SELECT COUNT(*) 
+		SELECT COUNT(bl.id) 
 		FROM bank_blacklist bl
 		LEFT JOIN bank ON bank.id = bl.bank_id 
 		WHERE bl.account_number = $2 AND bl.status != -1 AND (bl.bank_id = $1 OR bank.code = $3)
@@ -350,31 +323,4 @@ func (s *BankAccountBlacklistStore) GetByID(ctx context.Context, userId uuid.UUI
 	}
 
 	return &blacklist, err
-}
-
-func (s *BankAccountBlacklistStore) UpdateLabel(ctx context.Context, id uuid.UUID, label int) error {
-	query := `
-		UPDATE bank_account 
-		SET classification = $2, updated_at = NOW()
-		WHERE id = $1
-	`
-
-	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
-	defer cancel()
-
-	result, err := s.db.ExecContext(ctx, query, id, label)
-	if err != nil {
-		return fmt.Errorf("update label: %w", err)
-	}
-
-	rowsAffected, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("get rows affected: %w", err)
-	}
-
-	if rowsAffected == 0 {
-		return ErrNotFound
-	}
-
-	return nil
 }

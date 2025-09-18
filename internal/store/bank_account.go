@@ -557,3 +557,30 @@ func (s *BankAccountStore) UpdateReason(ctx context.Context, id uuid.UUID, reaso
 
 	return nil
 }
+
+func (s *BankAccountStore) UpdateLabel(ctx context.Context, id uuid.UUID, label int, updatedBy *uuid.UUID) error {
+	query := `
+		UPDATE bank_account 
+		SET classification = $2, updated_at = NOW(), updated_by = $3, verified = true
+		WHERE id = $1
+	`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	result, err := s.db.ExecContext(ctx, query, id, label, updatedBy)
+	if err != nil {
+		return fmt.Errorf("update label: %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("get rows affected: %w", err)
+	}
+
+	if rowsAffected == 0 {
+		return ErrNotFound
+	}
+
+	return nil
+}
