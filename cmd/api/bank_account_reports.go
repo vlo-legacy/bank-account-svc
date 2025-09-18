@@ -227,7 +227,7 @@ func (app *application) createBankAccountBlacklistSimpleHandler(w http.ResponseW
 
 	app.logger.Infow("create bank account blacklist simple", "blacklist", blacklist)
 
-	existsBankAccount, err := app.store.BankAccounts.Exists(ctx, payload.AccountNumber)
+	existsBankAccount, err := app.store.BankAccounts.Exists(ctx, payload.AccountNumber, bankID)
 	if err != nil {
 		app.logger.Errorw("check bank account exists", "error", err)
 		app.internalServerError(w, r, err)

@@ -39,7 +39,7 @@ type Storage struct {
 		GetList(ctx context.Context, bankID *uuid.UUID, countryCode string, typeEnum string, pg PaginatedQuery) ([]BankAccount, Metadata, error)
 		Update(ctx context.Context, id uuid.UUID, req *BankAccountUpdateRequest) (*BankAccount, error)
 		Delete(ctx context.Context, id uuid.UUID, deletedBy *uuid.UUID) error
-		Exists(ctx context.Context, accountNumber string) (bool, error)
+		Exists(ctx context.Context, accountNumber string, bankID uuid.UUID) (bool, error)
 
 		GetListByAdmin(ctx context.Context, accountNumber *string, pg PaginatedQuery) ([]BankAccountResponseAdmin, Metadata, error)
 	}

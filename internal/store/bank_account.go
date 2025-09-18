@@ -466,16 +466,16 @@ func (s *BankAccountStore) Delete(ctx context.Context, id uuid.UUID, deletedBy *
 }
 
 // Exists checks if a bank account exists by account number
-func (s *BankAccountStore) Exists(ctx context.Context, accountNumber string) (bool, error) {
+func (s *BankAccountStore) Exists(ctx context.Context, accountNumber string, bankID uuid.UUID) (bool, error) {
 	query := `
-		SELECT EXISTS(SELECT 1 FROM bank_account WHERE account_number = $1 AND status = 1)
+		SELECT EXISTS(SELECT 1 FROM bank_account WHERE account_number = $1 AND bank_id = $2 AND status = 1)
 	`
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
 	var exists bool
-	err := s.db.QueryRowContext(ctx, query, accountNumber).Scan(&exists)
+	err := s.db.QueryRowContext(ctx, query, accountNumber, bankID).Scan(&exists)
 	if err != nil {
 		return false, fmt.Errorf("check bank account exists: %w", err)
 	}
