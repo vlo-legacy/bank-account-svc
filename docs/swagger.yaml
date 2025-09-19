@@ -105,13 +105,13 @@ definitions:
         type: string
       id:
         type: string
-      status:
-        type: integer
       verified:
         type: boolean
     type: object
   store.BankAccountBlacklistDetail:
     properties:
+      account_name:
+        type: string
       account_number:
         type: string
       bank_code:

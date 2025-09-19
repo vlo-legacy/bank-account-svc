@@ -573,9 +573,6 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
-                "status": {
-                    "type": "integer"
-                },
                 "verified": {
                     "type": "boolean"
                 }
@@ -584,6 +581,9 @@ const docTemplate = `{
         "store.BankAccountBlacklistDetail": {
             "type": "object",
             "properties": {
+                "account_name": {
+                    "type": "string"
+                },
                 "account_number": {
                     "type": "string"
                 },

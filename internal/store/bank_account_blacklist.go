@@ -14,12 +14,12 @@ type BankAccountBlacklist struct {
 	ID             uuid.UUID `json:"id"`
 	BankID         uuid.UUID `json:"bank_id"`
 	BankName       string    `json:"bank_name"`
-	BankImageURL   string    `json:"bank_image_url"`
+	BankImageURL   *string   `json:"bank_image_url"`
 	BankCode       string    `json:"bank_code"`
 	AccountNumber  string    `json:"account_number"`
 	AccountName    string    `json:"account_name"`
-	Classification string    `json:"classification"`
-	Verified       bool      `json:"verified"`
+	Classification *string   `json:"classification"`
+	Verified       *bool     `json:"verified"`
 	CreatedAt      time.Time `json:"created_at"`
 }
 
@@ -131,11 +131,11 @@ func (s *BankAccountBlacklistStore) GetList(ctx context.Context, userID *uuid.UU
 	conditions := []string{}
 
 	if accountNumber != nil {
-		conditions = append(conditions, fmt.Sprintf("AND account_number = '%s'", *accountNumber))
+		conditions = append(conditions, fmt.Sprintf("AND bl.account_number = '%s'", *accountNumber))
 	}
 
 	if status != nil {
-		conditions = append(conditions, fmt.Sprintf("AND status = %d", *status))
+		conditions = append(conditions, fmt.Sprintf("AND bl.status = %d", *status))
 	}
 
 	query := `
@@ -143,7 +143,7 @@ func (s *BankAccountBlacklistStore) GetList(ctx context.Context, userID *uuid.UU
 		 bank.image_url as bank_image_url, bl.account_number, bl.account_name, ba.classification, ba.verified, bl.created_at
 		FROM bank_blacklist bl
 		LEFT JOIN bank ON bank.id = bl.bank_id
-		LEFT JOIN bank_account ba ON ba.account_number = bl.account_number
+		LEFT JOIN bank_account ba ON ba.account_number = bl.account_number AND ba.bank_id = bl.bank_id
 		WHERE bl.user_id = $1 %s
 		ORDER BY bl.created_at DESC 
 		LIMIT $2 OFFSET $3
@@ -170,8 +170,9 @@ func (s *BankAccountBlacklistStore) GetList(ctx context.Context, userID *uuid.UU
 			return nil, Metadata{}, fmt.Errorf("scan bank account blacklist: %w", err)
 		}
 		// Apply GetFileURL transformation after scanning
-		if b.BankImageURL != "" {
-			b.BankImageURL = GetFileURL(b.BankImageURL)
+		if b.BankImageURL != nil {
+			bankImageURL := GetFileURL(*b.BankImageURL)
+			b.BankImageURL = &bankImageURL
 		}
 		blacklist = append(blacklist, b)
 	}
@@ -188,11 +189,11 @@ func (s *BankAccountBlacklistStore) GetListByAdmin(ctx context.Context, accountN
 	conditions := []string{}
 
 	if len(*accountNumber) > 0 {
-		conditions = append(conditions, fmt.Sprintf("AND account_number = '%s'", *accountNumber))
+		conditions = append(conditions, fmt.Sprintf("AND bl.account_number = '%s'", *accountNumber))
 	}
 
 	if status != nil {
-		conditions = append(conditions, fmt.Sprintf("AND status = %d", *status))
+		conditions = append(conditions, fmt.Sprintf("AND bl.status = %d", *status))
 	}
 
 	query := `
@@ -306,7 +307,7 @@ func (s *BankAccountBlacklistStore) GetByID(ctx context.Context, userId uuid.UUI
 		 	where sbl.account_number = $1 and (sbl.bank_id = $2 or bank.code = $3) and sbl.user_id = $4
 		 ) is not null as is_reported
 		FROM bank_account ba
-		LEFT JOIN bank_blacklist bl ON ba.account_number = bl.account_number
+		LEFT JOIN bank_blacklist bl ON ba.account_number = bl.account_number AND ba.bank_id = bl.bank_id
 		LEFT JOIN bank ON bank.id = ba.bank_id
 		WHERE ba.account_number = $1 AND (ba.bank_id = $2 or bank.code = $3)
 	`
