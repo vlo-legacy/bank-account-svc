@@ -196,7 +196,7 @@ paths:
       parameters:
       - description: Keyword to filter by
         in: query
-        name: keyWord
+        name: keyword
         type: string
       - description: Status to filter by (0 or 1)
         in: query

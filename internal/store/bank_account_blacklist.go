@@ -132,7 +132,7 @@ func (s *BankAccountBlacklistStore) GetList(ctx context.Context, userID *uuid.UU
 
 	if keyWord != nil {
 		conditions = append(conditions,
-			fmt.Sprintf("AND (bl.account_number like '%s%s%s' OR bl.account_name like '%s%s%s' OR bank.code like '%s%s%s' OR bank.name like '%s%s%s')",
+			fmt.Sprintf("AND (LOWER(bl.account_number) like '%s%s%s' OR LOWER(bl.account_name) like '%s%s%s' OR LOWER(bank.code) like '%s%s%s' OR LOWER(bank.name) like '%s%s%s')",
 				"%", *keyWord, "%", "%", *keyWord, "%", "%", *keyWord, "%", "%", *keyWord, "%"))
 	}
 

@@ -23,7 +23,7 @@ type CreateBankAccountBlacklistSimpleRequest struct {
 }
 
 type GetBankAccountBlacklistParams struct {
-	KeyWord *string `json:"keyWord" validate:"omitempty,max=200"`
+	KeyWord *string `json:"keyword" validate:"omitempty,max=200"`
 	Status  *int    `json:"status" validate:"omitempty,oneof=0 1"`
 }
 
@@ -265,7 +265,7 @@ func (app *application) createBankAccountBlacklistSimpleHandler(w http.ResponseW
 //	@Tags			bank-account
 //	@Accept			json
 //	@Produce		json
-//	@Param			keyWord		query		string	false	"Keyword to filter by"
+//	@Param			keyword		query		string	false	"Keyword to filter by"
 //	@Param			status		query		int		false	"Status to filter by (0 or 1)"
 //	@Param			page		query		int		false	"Page number"
 //	@Param			pageSize	query		int		false	"Page size"
@@ -280,9 +280,10 @@ func (app *application) getBankAccountBlacklistHandler(w http.ResponseWriter, r 
 
 	params := GetBankAccountBlacklistParams{}
 
-	// Parse keyWord
-	if keyWord := query.Get("keyWord"); keyWord != "" {
-		params.KeyWord = &keyWord
+	// Parse keyword
+	if keyWord := query.Get("keyword"); keyWord != "" {
+		lowerKeyWord := strings.ToLower(keyWord)
+		params.KeyWord = &lowerKeyWord
 	}
 
 	// Parse status

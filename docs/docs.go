@@ -57,7 +57,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "description": "Keyword to filter by",
-                        "name": "keyWord",
+                        "name": "keyword",
                         "in": "query"
                     },
                     {
