@@ -300,7 +300,11 @@ func (s *BankAccountBlacklistStore) GetByID(ctx context.Context, userId uuid.UUI
 		SELECT bl.id, ba.account_number, ba.classification, ba.bank_id,
 		 bank.name as bank_name, bank.code as bank_code,
 		 bank.image_url as bank_image_url, bl.country_code, ba.verified, 
-		 (select id from bank_blacklist where account_number = $1 and (ba.bank_id = $2 or bank.code = $3) and user_id = $4) is not null as is_reported
+		 (select sbl.id 
+		 	from bank_blacklist sbl
+			left join bank on bank.id = sbl.bank_id
+		 	where sbl.account_number = $1 and (sbl.bank_id = $2 or bank.code = $3) and sbl.user_id = $4
+		 ) is not null as is_reported
 		FROM bank_account ba
 		LEFT JOIN bank_blacklist bl ON ba.account_number = bl.account_number
 		LEFT JOIN bank ON bank.id = ba.bank_id
