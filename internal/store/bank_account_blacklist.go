@@ -18,7 +18,6 @@ type BankAccountBlacklist struct {
 	BankCode       string    `json:"bank_code"`
 	AccountNumber  string    `json:"account_number"`
 	AccountName    string    `json:"account_name"`
-	Status         int       `json:"status"`
 	Classification string    `json:"classification"`
 	Verified       bool      `json:"verified"`
 	CreatedAt      time.Time `json:"created_at"`
@@ -27,6 +26,7 @@ type BankAccountBlacklist struct {
 type BankAccountBlacklistDetail struct {
 	ID             *uuid.UUID `json:"id"`
 	AccountNumber  *string    `json:"account_number"`
+	AccountName    *string    `json:"account_name"`
 	Classification string     `json:"classification"`
 	BankID         uuid.UUID  `json:"bank_id"`
 	BankName       string     `json:"bank_name"`
@@ -140,7 +140,7 @@ func (s *BankAccountBlacklistStore) GetList(ctx context.Context, userID *uuid.UU
 
 	query := `
 		SELECT COUNT(*) OVER(), bl.id, bank.id, bank.name as bank_name, bank.code as bank_code,
-		 bank.image_url as bank_image_url, bl.account_number, bl.account_name, bl.status, ba.classification, ba.verified, bl.created_at
+		 bank.image_url as bank_image_url, bl.account_number, bl.account_name, ba.classification, ba.verified, bl.created_at
 		FROM bank_blacklist bl
 		LEFT JOIN bank ON bank.id = bl.bank_id
 		LEFT JOIN bank_account ba ON ba.account_number = bl.account_number
@@ -166,7 +166,7 @@ func (s *BankAccountBlacklistStore) GetList(ctx context.Context, userID *uuid.UU
 	for rows.Next() {
 		var b BankAccountBlacklist
 		if err := rows.Scan(&totalRecords, &b.ID, &b.BankID, &b.BankName, &b.BankCode, &b.BankImageURL,
-			&b.AccountNumber, &b.AccountName, &b.Status, &b.Classification, &b.Verified, &b.CreatedAt); err != nil {
+			&b.AccountNumber, &b.AccountName, &b.Classification, &b.Verified, &b.CreatedAt); err != nil {
 			return nil, Metadata{}, fmt.Errorf("scan bank account blacklist: %w", err)
 		}
 		// Apply GetFileURL transformation after scanning
@@ -196,7 +196,7 @@ func (s *BankAccountBlacklistStore) GetListByAdmin(ctx context.Context, accountN
 	}
 
 	query := `
-		SELECT COUNT(*) OVER(), bl.id, bank.id, bank.name as bank_name, bank.code as bank_code, bl.account_number, bl.account_name, bl.status, bl.created_at
+		SELECT COUNT(*) OVER(), bl.id, bank.id, bank.name as bank_name, bank.code as bank_code, bl.account_number, bl.account_name, bl.created_at
 		FROM bank_blacklist bl
 		LEFT JOIN bank ON bank.id = bl.bank_id
 		WHERE 1=1 %s
@@ -220,7 +220,7 @@ func (s *BankAccountBlacklistStore) GetListByAdmin(ctx context.Context, accountN
 
 	for rows.Next() {
 		var b BankAccountBlacklist
-		if err := rows.Scan(&totalRecords, &b.ID, &b.BankID, &b.BankName, &b.BankCode, &b.AccountNumber, &b.AccountName, &b.Status, &b.CreatedAt); err != nil {
+		if err := rows.Scan(&totalRecords, &b.ID, &b.BankID, &b.BankName, &b.BankCode, &b.AccountNumber, &b.AccountName, &b.CreatedAt); err != nil {
 			return nil, Metadata{}, fmt.Errorf("scan bank account blacklist: %w", err)
 		}
 		blacklist = append(blacklist, b)
@@ -297,7 +297,7 @@ func (s *BankAccountBlacklistStore) GetByReportByAccount(ctx context.Context, ba
 
 func (s *BankAccountBlacklistStore) GetByID(ctx context.Context, userId uuid.UUID, accountNumber string, bankID *uuid.UUID, bankCode *string) (*BankAccountBlacklistDetail, error) {
 	query := `
-		SELECT bl.id, ba.account_number, ba.classification, ba.bank_id,
+		SELECT bl.id, ba.account_number, ba.account_name, ba.classification, ba.bank_id,
 		 bank.name as bank_name, bank.code as bank_code,
 		 bank.image_url as bank_image_url, bl.country_code, ba.verified, 
 		 (select sbl.id 
@@ -316,7 +316,7 @@ func (s *BankAccountBlacklistStore) GetByID(ctx context.Context, userId uuid.UUI
 
 	var blacklist BankAccountBlacklistDetail
 	err := s.db.QueryRowContext(ctx, query, accountNumber, bankID, bankCode, userId).Scan(
-		&blacklist.ID, &blacklist.AccountNumber, &blacklist.Classification,
+		&blacklist.ID, &blacklist.AccountNumber, &blacklist.AccountName, &blacklist.Classification,
 		&blacklist.BankID, &blacklist.BankName, &blacklist.BankCode, &blacklist.BankImageURL, &blacklist.CountryCode,
 		&blacklist.Verified, &blacklist.IsReported,
 	)
