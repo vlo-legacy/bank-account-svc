@@ -194,9 +194,9 @@ paths:
       - application/json
       description: Get a bank account blacklist entry
       parameters:
-      - description: Account number to filter by
+      - description: Keyword to filter by
         in: query
-        name: account_number
+        name: keyWord
         type: string
       - description: Status to filter by (0 or 1)
         in: query

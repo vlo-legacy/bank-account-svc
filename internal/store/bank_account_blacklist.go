@@ -127,11 +127,13 @@ func (s *BankAccountBlacklistStore) HasUserReportedAccount(ctx context.Context, 
 	return exists, nil
 }
 
-func (s *BankAccountBlacklistStore) GetList(ctx context.Context, userID *uuid.UUID, accountNumber *string, status *int, pg PaginatedQuery) ([]BankAccountBlacklist, Metadata, error) {
+func (s *BankAccountBlacklistStore) GetList(ctx context.Context, userID *uuid.UUID, keyWord *string, status *int, pg PaginatedQuery) ([]BankAccountBlacklist, Metadata, error) {
 	conditions := []string{}
 
-	if accountNumber != nil {
-		conditions = append(conditions, fmt.Sprintf("AND bl.account_number = '%s'", *accountNumber))
+	if keyWord != nil {
+		conditions = append(conditions,
+			fmt.Sprintf("AND (bl.account_number like '%s%s%s' OR bl.account_name like '%s%s%s' OR bank.code like '%s%s%s' OR bank.name like '%s%s%s')",
+				"%", *keyWord, "%", "%", *keyWord, "%", "%", *keyWord, "%", "%", *keyWord, "%"))
 	}
 
 	if status != nil {

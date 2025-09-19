@@ -23,8 +23,8 @@ type CreateBankAccountBlacklistSimpleRequest struct {
 }
 
 type GetBankAccountBlacklistParams struct {
-	AccountNumber *string `json:"account_number" validate:"omitempty,max=100"`
-	Status        *int    `json:"status" validate:"omitempty,oneof=0 1"`
+	KeyWord *string `json:"keyWord" validate:"omitempty,max=200"`
+	Status  *int    `json:"status" validate:"omitempty,oneof=0 1"`
 }
 
 const (
@@ -265,11 +265,11 @@ func (app *application) createBankAccountBlacklistSimpleHandler(w http.ResponseW
 //	@Tags			bank-account
 //	@Accept			json
 //	@Produce		json
-//	@Param			account_number	query		string	false	"Account number to filter by"
-//	@Param			status			query		int		false	"Status to filter by (0 or 1)"
-//	@Param			page			query		int		false	"Page number"
-//	@Param			pageSize		query		int		false	"Page size"
-//	@Success		200				{object}	store.BankAccountBlacklist
+//	@Param			keyWord		query		string	false	"Keyword to filter by"
+//	@Param			status		query		int		false	"Status to filter by (0 or 1)"
+//	@Param			page		query		int		false	"Page number"
+//	@Param			pageSize	query		int		false	"Page size"
+//	@Success		200			{object}	store.BankAccountBlacklist
 //	@Security		UserIDHeader
 //	@Router			/v1/bank-account [get]
 func (app *application) getBankAccountBlacklistHandler(w http.ResponseWriter, r *http.Request) {
@@ -280,9 +280,9 @@ func (app *application) getBankAccountBlacklistHandler(w http.ResponseWriter, r 
 
 	params := GetBankAccountBlacklistParams{}
 
-	// Parse account_number
-	if accountNumber := query.Get("account_number"); accountNumber != "" {
-		params.AccountNumber = &accountNumber
+	// Parse keyWord
+	if keyWord := query.Get("keyWord"); keyWord != "" {
+		params.KeyWord = &keyWord
 	}
 
 	// Parse status
@@ -318,7 +318,7 @@ func (app *application) getBankAccountBlacklistHandler(w http.ResponseWriter, r 
 	}
 	ctx := r.Context()
 
-	blacklist, metadata, err := app.store.BankAccountBlacklists.GetList(ctx, &userID, params.AccountNumber, params.Status, pg)
+	blacklist, metadata, err := app.store.BankAccountBlacklists.GetList(ctx, &userID, params.KeyWord, params.Status, pg)
 	if err != nil {
 		app.logger.Errorw("get bank account blacklist", "error", err)
 		app.internalServerError(w, r, err)

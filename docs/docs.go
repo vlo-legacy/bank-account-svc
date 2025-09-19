@@ -56,8 +56,8 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Account number to filter by",
-                        "name": "account_number",
+                        "description": "Keyword to filter by",
+                        "name": "keyWord",
                         "in": "query"
                     },
                     {
