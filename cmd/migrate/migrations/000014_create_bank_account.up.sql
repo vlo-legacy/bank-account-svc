@@ -1,7 +1,7 @@
 -- Create bank_account table
 CREATE TABLE IF NOT EXISTS bank_account (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  account_number VARCHAR(50) UNIQUE NOT NULL,
+  account_number VARCHAR(50) NOT NULL,
   bank_id UUID NOT NULL,
   country_code VARCHAR(5) NOT NULL,
   account_name VARCHAR(255) NOT NULL,

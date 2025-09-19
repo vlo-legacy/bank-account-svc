@@ -39,18 +39,19 @@ type Storage struct {
 		GetList(ctx context.Context, bankID *uuid.UUID, countryCode string, typeEnum string, pg PaginatedQuery) ([]BankAccount, Metadata, error)
 		Update(ctx context.Context, id uuid.UUID, req *BankAccountUpdateRequest) (*BankAccount, error)
 		Delete(ctx context.Context, id uuid.UUID, deletedBy *uuid.UUID) error
-		Exists(ctx context.Context, accountNumber string) (bool, error)
+		Exists(ctx context.Context, accountNumber string, bankID uuid.UUID) (bool, error)
 
 		GetListByAdmin(ctx context.Context, accountNumber *string, pg PaginatedQuery) ([]BankAccountResponseAdmin, Metadata, error)
+		UpdateReason(ctx context.Context, id uuid.UUID, reason string) error
+		UpdateLabel(ctx context.Context, id uuid.UUID, label int, updatedBy *uuid.UUID) error
 	}
 	BankAccountBlacklists interface {
 		Create(ctx context.Context, req *BankAccountBlacklistCreateRequest) (*BankAccountBlacklistResponse, error)
-		AcceptSpam(ctx context.Context, id uuid.UUID, status int, updatedBy *uuid.UUID, reason string) error
 		GetList(ctx context.Context, userID *uuid.UUID, accountNumber *string, status *int, pg PaginatedQuery) ([]BankAccountBlacklist, Metadata, error)
 		GetListByAdmin(ctx context.Context, accountNumber *string, status *int, pg PaginatedQuery) ([]BankAccountBlacklist, Metadata, error)
-		GetByReportByAccount(ctx context.Context, bankID uuid.UUID, accountNumber string, pg PaginatedQuery) ([]ReportByAccount, Metadata, error)
-		CountReportByAccountNumber(ctx context.Context, bankID uuid.UUID, accountNumber string) (int, error)
-		GetByID(ctx context.Context, userId uuid.UUID, accountNumber string, bankID uuid.UUID) (*BankAccountBlacklistDetail, error)
+		GetByReportByAccount(ctx context.Context, bankID *uuid.UUID, bankCode *string, accountNumber string, pg PaginatedQuery) ([]ReportByAccount, Metadata, error)
+		CountReportByAccountNumber(ctx context.Context, bankID *uuid.UUID, accountNumber string, bankCode *string) (int, error)
+		GetByID(ctx context.Context, userId uuid.UUID, accountNumber string, bankID *uuid.UUID, bankCode *string) (*BankAccountBlacklistDetail, error)
 	}
 }
 

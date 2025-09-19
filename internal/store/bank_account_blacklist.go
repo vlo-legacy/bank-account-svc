@@ -3,7 +3,6 @@ package store
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -12,27 +11,36 @@ import (
 )
 
 type BankAccountBlacklist struct {
-	ID            uuid.UUID `json:"id"`
-	BankID        uuid.UUID `json:"bank_id"`
-	BankName      string    `json:"bank_name"`
-	BankImageURL  string    `json:"bank_image_url"`
-	BankCode      string    `json:"bank_code"`
-	AccountNumber string    `json:"account_number"`
-	AccountName   string    `json:"account_name"`
-	Status        int       `json:"status"`
-	CreatedAt     time.Time `json:"created_at"`
+	ID             uuid.UUID `json:"id"`
+	BankID         uuid.UUID `json:"bank_id"`
+	BankName       string    `json:"bank_name"`
+	BankImageURL   *string   `json:"bank_image_url"`
+	BankCode       string    `json:"bank_code"`
+	AccountNumber  string    `json:"account_number"`
+	AccountName    string    `json:"account_name"`
+	Classification *string   `json:"classification"`
+	Verified       *bool     `json:"verified"`
+	CreatedAt      time.Time `json:"created_at"`
 }
 
 type BankAccountBlacklistDetail struct {
-	ID             uuid.UUID `json:"id"`
-	AccountNumber  string    `json:"account_number"`
-	Description    *string   `json:"description"`
-	Classification string    `json:"classification"`
+	ID             *uuid.UUID `json:"id"`
+	AccountNumber  *string    `json:"account_number"`
+	AccountName    *string    `json:"account_name"`
+	Classification string     `json:"classification"`
+	BankID         uuid.UUID  `json:"bank_id"`
+	BankName       string     `json:"bank_name"`
+	BankCode       string     `json:"bank_code"`
+	BankImageURL   *string    `json:"bank_image_url"`
+	CountryCode    *string    `json:"country_code"`
+	Verified       bool       `json:"verified"`
+	IsReported     bool       `json:"is_reported"`
 }
 
 type ReportByAccount struct {
 	UserIdReported uuid.UUID `json:"user_id_reported"`
 	FullName       string    `json:"full_name"`
+	PhoneNumber    string    `json:"phone_number"`
 	Avatar         *string   `json:"avatar"`
 	Status         int       `json:"status"`
 	CreatedAt      time.Time `json:"created_at"`
@@ -119,48 +127,23 @@ func (s *BankAccountBlacklistStore) HasUserReportedAccount(ctx context.Context, 
 	return exists, nil
 }
 
-func (s *BankAccountBlacklistStore) AcceptSpam(ctx context.Context, id uuid.UUID, status int, updatedBy *uuid.UUID, reason string) error {
-	query := `
-		UPDATE bank_blacklist 
-		SET status = $2, updated_at = NOW(), approved_by = $3, reason = $4
-		WHERE id = $1 AND status = 0
-	`
-
-	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
-	defer cancel()
-
-	result, err := s.db.ExecContext(ctx, query, id, status, updatedBy, reason)
-	if err != nil {
-		return fmt.Errorf("accept spam: %w", err)
-	}
-
-	rowsAffected, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("get rows affected: %w", err)
-	}
-
-	if rowsAffected == 0 {
-		return ErrNotFound
-	}
-
-	return nil
-}
-
 func (s *BankAccountBlacklistStore) GetList(ctx context.Context, userID *uuid.UUID, accountNumber *string, status *int, pg PaginatedQuery) ([]BankAccountBlacklist, Metadata, error) {
 	conditions := []string{}
 
 	if accountNumber != nil {
-		conditions = append(conditions, fmt.Sprintf("AND account_number = '%s'", *accountNumber))
+		conditions = append(conditions, fmt.Sprintf("AND bl.account_number = '%s'", *accountNumber))
 	}
 
 	if status != nil {
-		conditions = append(conditions, fmt.Sprintf("AND status = %d", *status))
+		conditions = append(conditions, fmt.Sprintf("AND bl.status = %d", *status))
 	}
 
 	query := `
-		SELECT COUNT(*) OVER(), bl.id, bank.id, bank.name as bank_name, bank.code as bank_code, bank.image_url as bank_image_url, bl.account_number, bl.account_name, bl.status
+		SELECT COUNT(*) OVER(), bl.id, bank.id, bank.name as bank_name, bank.code as bank_code,
+		 bank.image_url as bank_image_url, bl.account_number, bl.account_name, ba.classification, ba.verified, bl.created_at
 		FROM bank_blacklist bl
 		LEFT JOIN bank ON bank.id = bl.bank_id
+		LEFT JOIN bank_account ba ON ba.account_number = bl.account_number AND ba.bank_id = bl.bank_id
 		WHERE bl.user_id = $1 %s
 		ORDER BY bl.created_at DESC 
 		LIMIT $2 OFFSET $3
@@ -182,12 +165,14 @@ func (s *BankAccountBlacklistStore) GetList(ctx context.Context, userID *uuid.UU
 
 	for rows.Next() {
 		var b BankAccountBlacklist
-		if err := rows.Scan(&totalRecords, &b.ID, &b.BankID, &b.BankName, &b.BankCode, &b.BankImageURL, &b.AccountNumber, &b.AccountName, &b.Status); err != nil {
+		if err := rows.Scan(&totalRecords, &b.ID, &b.BankID, &b.BankName, &b.BankCode, &b.BankImageURL,
+			&b.AccountNumber, &b.AccountName, &b.Classification, &b.Verified, &b.CreatedAt); err != nil {
 			return nil, Metadata{}, fmt.Errorf("scan bank account blacklist: %w", err)
 		}
 		// Apply GetFileURL transformation after scanning
-		if b.BankImageURL != "" {
-			b.BankImageURL = GetFileURL(b.BankImageURL)
+		if b.BankImageURL != nil {
+			bankImageURL := GetFileURL(*b.BankImageURL)
+			b.BankImageURL = &bankImageURL
 		}
 		blacklist = append(blacklist, b)
 	}
@@ -204,15 +189,15 @@ func (s *BankAccountBlacklistStore) GetListByAdmin(ctx context.Context, accountN
 	conditions := []string{}
 
 	if len(*accountNumber) > 0 {
-		conditions = append(conditions, fmt.Sprintf("AND account_number = '%s'", *accountNumber))
+		conditions = append(conditions, fmt.Sprintf("AND bl.account_number = '%s'", *accountNumber))
 	}
 
 	if status != nil {
-		conditions = append(conditions, fmt.Sprintf("AND status = %d", *status))
+		conditions = append(conditions, fmt.Sprintf("AND bl.status = %d", *status))
 	}
 
 	query := `
-		SELECT COUNT(*) OVER(), bl.id, bank.id, bank.name as bank_name, bank.code as bank_code, bl.account_number, bl.account_name, bl.status, bl.created_at
+		SELECT COUNT(*) OVER(), bl.id, bank.id, bank.name as bank_name, bank.code as bank_code, bl.account_number, bl.account_name, bl.created_at
 		FROM bank_blacklist bl
 		LEFT JOIN bank ON bank.id = bl.bank_id
 		WHERE 1=1 %s
@@ -236,7 +221,7 @@ func (s *BankAccountBlacklistStore) GetListByAdmin(ctx context.Context, accountN
 
 	for rows.Next() {
 		var b BankAccountBlacklist
-		if err := rows.Scan(&totalRecords, &b.ID, &b.BankID, &b.BankName, &b.BankCode, &b.AccountNumber, &b.AccountName, &b.Status, &b.CreatedAt); err != nil {
+		if err := rows.Scan(&totalRecords, &b.ID, &b.BankID, &b.BankName, &b.BankCode, &b.AccountNumber, &b.AccountName, &b.CreatedAt); err != nil {
 			return nil, Metadata{}, fmt.Errorf("scan bank account blacklist: %w", err)
 		}
 		blacklist = append(blacklist, b)
@@ -250,15 +235,18 @@ func (s *BankAccountBlacklistStore) GetListByAdmin(ctx context.Context, accountN
 	return blacklist, metadata, nil
 }
 
-func (s *BankAccountBlacklistStore) CountReportByAccountNumber(ctx context.Context, bankID uuid.UUID, accountNumber string) (int, error) {
+func (s *BankAccountBlacklistStore) CountReportByAccountNumber(ctx context.Context, bankID *uuid.UUID, accountNumber string, bankCode *string) (int, error) {
 	query := `
-		SELECT COUNT(*) FROM bank_blacklist WHERE bank_id = $1 AND account_number = $2 AND status != -1
+		SELECT COUNT(bl.id) 
+		FROM bank_blacklist bl
+		LEFT JOIN bank ON bank.id = bl.bank_id 
+		WHERE bl.account_number = $2 AND bl.status != -1 AND (bl.bank_id = $1 OR bank.code = $3)
 	`
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
 	var count int
-	err := s.db.QueryRowContext(ctx, query, bankID, accountNumber).Scan(&count)
+	err := s.db.QueryRowContext(ctx, query, bankID, accountNumber, bankCode).Scan(&count)
 	if err != nil {
 		return 0, fmt.Errorf("count report by account number: %w", err)
 	}
@@ -266,19 +254,20 @@ func (s *BankAccountBlacklistStore) CountReportByAccountNumber(ctx context.Conte
 	return count, nil
 }
 
-func (s *BankAccountBlacklistStore) GetByReportByAccount(ctx context.Context, bankID uuid.UUID, accountNumber string, pg PaginatedQuery) ([]ReportByAccount, Metadata, error) {
+func (s *BankAccountBlacklistStore) GetByReportByAccount(ctx context.Context, bankID *uuid.UUID, bankCode *string, accountNumber string, pg PaginatedQuery) ([]ReportByAccount, Metadata, error) {
 	query := `
-		SELECT COUNT(*) OVER(), bl.user_id, users.full_name, users.avatar, bl.status, bl.created_at, bl.description
+		SELECT COUNT(*) OVER(), bl.user_id, users.full_name, users.phone, users.avatar, bl.status, bl.created_at, bl.description
 		FROM bank_blacklist bl
 		LEFT JOIN users ON users.id = bl.user_id
-		WHERE bl.bank_id = $1 AND bl.account_number = $2 AND bl.status != -1
+		LEFT JOIN bank b on b.id = bl.bank_id
+		WHERE bl.account_number = $2 AND bl.status != -1 AND (bl.bank_id = $1 OR b.code = $3)
 		ORDER BY bl.created_at DESC
-		LIMIT $3 OFFSET $4
+		LIMIT $4 OFFSET $5
 	`
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
-	rows, err := s.db.QueryContext(ctx, query, bankID, accountNumber, pg.limit(), pg.offset())
+	rows, err := s.db.QueryContext(ctx, query, bankID, accountNumber, bankCode, pg.limit(), pg.offset())
 	if err != nil {
 		return nil, Metadata{}, fmt.Errorf("get bank account blacklist list: %w", err)
 	}
@@ -289,7 +278,7 @@ func (s *BankAccountBlacklistStore) GetByReportByAccount(ctx context.Context, ba
 
 	for rows.Next() {
 		var r ReportByAccount
-		if err := rows.Scan(&totalRecords, &r.UserIdReported, &r.FullName, &r.Avatar, &r.Status, &r.CreatedAt, &r.Description); err != nil {
+		if err := rows.Scan(&totalRecords, &r.UserIdReported, &r.FullName, &r.PhoneNumber, &r.Avatar, &r.Status, &r.CreatedAt, &r.Description); err != nil {
 			return nil, Metadata{}, fmt.Errorf("scan report by account: %w", err)
 		}
 		if r.Avatar != nil {
@@ -307,25 +296,35 @@ func (s *BankAccountBlacklistStore) GetByReportByAccount(ctx context.Context, ba
 	return report, metadata, nil
 }
 
-func (s *BankAccountBlacklistStore) GetByID(ctx context.Context, userId uuid.UUID, accountNumber string, bankID uuid.UUID) (*BankAccountBlacklistDetail, error) {
+func (s *BankAccountBlacklistStore) GetByID(ctx context.Context, userId uuid.UUID, accountNumber string, bankID *uuid.UUID, bankCode *string) (*BankAccountBlacklistDetail, error) {
 	query := `
-		SELECT bl.id, bl.account_number, bl.description, ba.classification
-		FROM bank_blacklist bl
-		LEFT JOIN bank_account ba ON ba.account_number = bl.account_number
-		WHERE bl.user_id = $1 AND bl.account_number = $2 AND bl.bank_id = $3
-		AND bl.status != -1
+		SELECT bl.id, ba.account_number, ba.account_name, ba.classification, ba.bank_id,
+		 bank.name as bank_name, bank.code as bank_code,
+		 bank.image_url as bank_image_url, bl.country_code, ba.verified, 
+		 (select sbl.id 
+		 	from bank_blacklist sbl
+			left join bank on bank.id = sbl.bank_id
+		 	where sbl.account_number = $1 and (sbl.bank_id = $2 or bank.code = $3) and sbl.user_id = $4
+		 ) is not null as is_reported
+		FROM bank_account ba
+		LEFT JOIN bank_blacklist bl ON ba.account_number = bl.account_number AND ba.bank_id = bl.bank_id
+		LEFT JOIN bank ON bank.id = ba.bank_id
+		WHERE ba.account_number = $1 AND (ba.bank_id = $2 or bank.code = $3)
 	`
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
 	var blacklist BankAccountBlacklistDetail
-	err := s.db.QueryRowContext(ctx, query, userId, accountNumber, bankID).Scan(
-		&blacklist.ID, &blacklist.AccountNumber, &blacklist.Description, &blacklist.Classification,
+	err := s.db.QueryRowContext(ctx, query, accountNumber, bankID, bankCode, userId).Scan(
+		&blacklist.ID, &blacklist.AccountNumber, &blacklist.AccountName, &blacklist.Classification,
+		&blacklist.BankID, &blacklist.BankName, &blacklist.BankCode, &blacklist.BankImageURL, &blacklist.CountryCode,
+		&blacklist.Verified, &blacklist.IsReported,
 	)
 
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, ErrNotFound
+	if blacklist.BankImageURL != nil {
+		bankImageURL := GetFileURL(*blacklist.BankImageURL)
+		blacklist.BankImageURL = &bankImageURL
 	}
 
 	return &blacklist, err

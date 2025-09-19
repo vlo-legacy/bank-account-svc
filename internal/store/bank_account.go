@@ -466,16 +466,16 @@ func (s *BankAccountStore) Delete(ctx context.Context, id uuid.UUID, deletedBy *
 }
 
 // Exists checks if a bank account exists by account number
-func (s *BankAccountStore) Exists(ctx context.Context, accountNumber string) (bool, error) {
+func (s *BankAccountStore) Exists(ctx context.Context, accountNumber string, bankID uuid.UUID) (bool, error) {
 	query := `
-		SELECT EXISTS(SELECT 1 FROM bank_account WHERE account_number = $1 AND status = 1)
+		SELECT EXISTS(SELECT 1 FROM bank_account WHERE account_number = $1 AND bank_id = $2 AND status = 1)
 	`
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
 	var exists bool
-	err := s.db.QueryRowContext(ctx, query, accountNumber).Scan(&exists)
+	err := s.db.QueryRowContext(ctx, query, accountNumber, bankID).Scan(&exists)
 	if err != nil {
 		return false, fmt.Errorf("check bank account exists: %w", err)
 	}
@@ -529,4 +529,58 @@ func (s *BankAccountStore) GetListByAdmin(ctx context.Context, accountNumber *st
 
 	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
 	return bankAccounts, metadata, nil
+}
+
+func (s *BankAccountStore) UpdateReason(ctx context.Context, id uuid.UUID, reason string) error {
+	query := `
+		UPDATE bank_account 
+		SET reason = $2, updated_at = NOW()
+		WHERE id = $1
+	`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	result, err := s.db.ExecContext(ctx, query, id, reason)
+	if err != nil {
+		return fmt.Errorf("update reason: %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("get rows affected: %w", err)
+	}
+
+	if rowsAffected == 0 {
+		return ErrNotFound
+	}
+
+	return nil
+}
+
+func (s *BankAccountStore) UpdateLabel(ctx context.Context, id uuid.UUID, label int, updatedBy *uuid.UUID) error {
+	query := `
+		UPDATE bank_account 
+		SET classification = $2, updated_at = NOW(), updated_by = $3, verified = true
+		WHERE id = $1
+	`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	result, err := s.db.ExecContext(ctx, query, id, label, updatedBy)
+	if err != nil {
+		return fmt.Errorf("update label: %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("get rows affected: %w", err)
+	}
+
+	if rowsAffected == 0 {
+		return ErrNotFound
+	}
+
+	return nil
 }

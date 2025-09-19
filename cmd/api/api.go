@@ -121,12 +121,10 @@ func (app *application) mount() http.Handler {
 		// Moderator-only endpoints
 		r.Route("/cms", func(r chi.Router) {
 			r.Route("/bank-account", func(r chi.Router) {
-				r.Post("/accept-spam/{id}", app.WithActionLog("acceptSpamRequest")(app.acceptSpamRequestHandler))
-				r.Post("/reject-spam/{id}", app.WithActionLog("rejectSpamRequest")(app.rejectSpamRequestHandler))
 				r.Get("/", app.getBankAccountBlacklistCmsHandler)
 
 				r.Post("/create", app.WithActionLog("createAdminBankBlacklist")(app.createAdminBankBlacklistHandler))
-
+				r.Post("/update-label/{id}", app.WithActionLog("updateLabelAdminBankBlacklist")(app.updateLabelAdminBankBlacklistHandler))
 			})
 		})
 	})

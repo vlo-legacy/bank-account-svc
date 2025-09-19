@@ -119,8 +119,13 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Bank ID (UUID)",
                         "name": "bankId",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Bank Code",
+                        "name": "bankCode",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -163,8 +168,13 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Bank ID (UUID)",
                         "name": "bankId",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Bank Code",
+                        "name": "bankCode",
+                        "in": "query"
                     },
                     {
                         "type": "integer",
@@ -261,8 +271,13 @@ const docTemplate = `{
                         "type": "string",
                         "description": "Bank ID (UUID)",
                         "name": "bankId",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Bank Code",
+                        "name": "bankCode",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -329,49 +344,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/cms/bank-account/accept-spam/{id}": {
-            "post": {
-                "security": [
-                    {
-                        "UserIDHeader": []
-                    }
-                ],
-                "description": "Accept a spam request",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "cms"
-                ],
-                "summary": "Accept spam request",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "ID (UUID)",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Reason for accepting spam",
-                        "name": "reason",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/main.AcceptSpamRequestBody"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK"
-                    }
-                }
-            }
-        },
         "/v1/cms/bank-account/create": {
             "post": {
                 "security": [
@@ -411,14 +383,14 @@ const docTemplate = `{
                 }
             }
         },
-        "/v1/cms/bank-account/reject-spam/{id}": {
+        "/v1/cms/bank-account/update-label/{id}": {
             "post": {
                 "security": [
                     {
                         "UserIDHeader": []
                     }
                 ],
-                "description": "Reject a spam request",
+                "description": "Update the label of a bank account blacklist entry by admin",
                 "consumes": [
                     "application/json"
                 ],
@@ -428,7 +400,7 @@ const docTemplate = `{
                 "tags": [
                     "cms"
                 ],
-                "summary": "Reject spam request",
+                "summary": "Update label of bank account blacklist by admin",
                 "parameters": [
                     {
                         "type": "string",
@@ -438,12 +410,12 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "Reason for rejecting spam",
-                        "name": "reason",
+                        "description": "Label for the bank account blacklist",
+                        "name": "label",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/main.AcceptSpamRequestBody"
+                            "$ref": "#/definitions/main.UpdateLabelAdminBankBlacklistRequest"
                         }
                     }
                 ],
@@ -456,18 +428,6 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "main.AcceptSpamRequestBody": {
-            "type": "object",
-            "required": [
-                "reason"
-            ],
-            "properties": {
-                "reason": {
-                    "type": "string",
-                    "maxLength": 500
-                }
-            }
-        },
         "main.CreateAdminBankBlacklistRequest": {
             "type": "object",
             "required": [
@@ -560,6 +520,29 @@ const docTemplate = `{
                 }
             }
         },
+        "main.UpdateLabelAdminBankBlacklistRequest": {
+            "type": "object",
+            "required": [
+                "label"
+            ],
+            "properties": {
+                "label": {
+                    "type": "string",
+                    "default": "0",
+                    "enum": [
+                        "0",
+                        "1",
+                        "2",
+                        "3",
+                        "4"
+                    ]
+                },
+                "reason": {
+                    "type": "string",
+                    "maxLength": 500
+                }
+            }
+        },
         "store.BankAccountBlacklist": {
             "type": "object",
             "properties": {
@@ -581,31 +564,55 @@ const docTemplate = `{
                 "bank_name": {
                     "type": "string"
                 },
+                "classification": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
                 "id": {
                     "type": "string"
                 },
-                "status": {
-                    "type": "integer"
+                "verified": {
+                    "type": "boolean"
                 }
             }
         },
         "store.BankAccountBlacklistDetail": {
             "type": "object",
             "properties": {
+                "account_name": {
+                    "type": "string"
+                },
                 "account_number": {
+                    "type": "string"
+                },
+                "bank_code": {
+                    "type": "string"
+                },
+                "bank_id": {
+                    "type": "string"
+                },
+                "bank_image_url": {
+                    "type": "string"
+                },
+                "bank_name": {
                     "type": "string"
                 },
                 "classification": {
                     "type": "string"
                 },
-                "description": {
+                "country_code": {
                     "type": "string"
                 },
                 "id": {
                     "type": "string"
+                },
+                "is_reported": {
+                    "type": "boolean"
+                },
+                "verified": {
+                    "type": "boolean"
                 }
             }
         },
@@ -654,6 +661,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "full_name": {
+                    "type": "string"
+                },
+                "phone_number": {
                     "type": "string"
                 },
                 "status": {
