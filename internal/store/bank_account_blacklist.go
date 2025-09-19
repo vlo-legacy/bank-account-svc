@@ -261,12 +261,12 @@ func (s *BankAccountBlacklistStore) GetByReportByAccount(ctx context.Context, ba
 		LEFT JOIN bank b on b.id = bl.bank_id
 		WHERE bl.account_number = $2 AND bl.status != -1 AND (bl.bank_id = $1 OR b.code = $3)
 		ORDER BY bl.created_at DESC
-		LIMIT $3 OFFSET $4
+		LIMIT $4 OFFSET $5
 	`
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
-	rows, err := s.db.QueryContext(ctx, query, bankID, accountNumber, pg.limit(), pg.offset())
+	rows, err := s.db.QueryContext(ctx, query, bankID, accountNumber, bankCode, pg.limit(), pg.offset())
 	if err != nil {
 		return nil, Metadata{}, fmt.Errorf("get bank account blacklist list: %w", err)
 	}

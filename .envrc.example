@@ -20,4 +20,4 @@ export DB_MAX_LIFETIME=3600000ms
 # Maximum duration of a query execution time in milliseconds (Default: 10000ms)
 export QUERY_TIMEOUT_DURATION=10000ms
 
-export FILE_SERVER_URL=https://api6-vlo.osdev.cloud/v1/file
+export FILE_SERVER_URL=https://api6-vlo.osdev.cloud/v1/file?filePath=
