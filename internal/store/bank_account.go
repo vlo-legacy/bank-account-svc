@@ -37,6 +37,7 @@ type BankAccountResponseAdmin struct {
 	CreatedAt      time.Time `json:"created_at"`
 	BankName       string    `json:"bank_name"`
 	BankCode       string    `json:"bank_code"`
+	CountryCode    string    `json:"country_code"`
 }
 
 type BankAccountCreateRequest struct {
@@ -487,11 +488,11 @@ func (s *BankAccountStore) GetListByAdmin(ctx context.Context, accountNumber *st
 	conditions := []string{}
 
 	if len(*accountNumber) > 0 {
-		conditions = append(conditions, fmt.Sprintf("AND account_number = '%s'", *accountNumber))
+		conditions = append(conditions, fmt.Sprintf("AND account_number like '%%%s%%'", *accountNumber))
 	}
 	query := `
 		SELECT COUNT(*) OVER(), ba.id, ba.account_number, ba.bank_id, ba.account_name, ba.classification, 
-			ba.verified, ba.created_at, bank.name as bank_name, bank.code as bank_code
+			ba.verified, ba.created_at, bank.name as bank_name, bank.code as bank_code, ba.country_code
 		FROM bank_account ba
 		LEFT JOIN bank ON bank.id = ba.bank_id
 		WHERE 1=1 %s
@@ -517,7 +518,7 @@ func (s *BankAccountStore) GetListByAdmin(ctx context.Context, accountNumber *st
 		var bankAccount BankAccountResponseAdmin
 		if err := rows.Scan(&totalRecords, &bankAccount.ID, &bankAccount.AccountNumber, &bankAccount.BankID,
 			&bankAccount.AccountName, &bankAccount.Classification, &bankAccount.Verified, &bankAccount.CreatedAt,
-			&bankAccount.BankName, &bankAccount.BankCode); err != nil {
+			&bankAccount.BankName, &bankAccount.BankCode, &bankAccount.CountryCode); err != nil {
 			return nil, Metadata{}, fmt.Errorf("scan bank account: %w", err)
 		}
 		bankAccounts = append(bankAccounts, bankAccount)
