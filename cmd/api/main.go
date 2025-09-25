@@ -75,7 +75,7 @@ func startApp() {
 		},
 		minIOCfg: minIOConfig{
 			BucketName:      env.GetString("MINIO_BUCKETNAME", "vlo"),
-			Endpoint:        env.GetString("MINIO_URL", "localhost:9000"),
+			Endpoint:        env.GetString("MINIO_ENDPOINT", "localhost:9000"),
 			AccessKeyID:     env.GetString("MINIO_ACCESSKEY", "minioadmin"),
 			SecretAccessKey: env.GetString("MINIO_SECRETKEY", "minioadmin"),
 			UseSSL:          env.GetBool("MINIO_USE_SSL", false),
