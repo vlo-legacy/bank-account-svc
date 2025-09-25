@@ -14,8 +14,11 @@ import (
 
 	"github.com/golang-migrate/migrate/v4"
 	instana "github.com/instana/go-sensor"
+	"github.com/minio/minio-go/v7"
+	"github.com/minio/minio-go/v7/pkg/credentials"
 	"github.com/redis/go-redis/v9"
 	"github.com/segmentio/kafka-go"
+	minioService "gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/minio"
 	"go.uber.org/zap"
 
 	_ "github.com/golang-migrate/migrate/v4/database/postgres"
@@ -69,6 +72,13 @@ func startApp() {
 		fileSvcCfg: fileSvcConfig{
 			baseURL: env.GetString("FILE_SVC_BASE_URL", "http://localhost:8080"),
 			timeout: time.Duration(env.GetInt("FILE_SVC_TIMEOUT_SECONDS", 30)) * time.Second,
+		},
+		minIOCfg: minIOConfig{
+			BucketName:      env.GetString("MINIO_BUCKET_NAME", "vlo"),
+			Endpoint:        env.GetString("MINIO_ENDPOINT", "localhost:9000"),
+			AccessKeyID:     env.GetString("MINIO_ACCESS_KEY", "minioadmin"),
+			SecretAccessKey: env.GetString("MINIO_SECRET_KEY", "minioadmin"),
+			UseSSL:          env.GetBool("MINIO_USE_SSL", false),
 		},
 	}
 
@@ -130,6 +140,18 @@ func startApp() {
 		Timeout: cfg.fileSvcCfg.timeout,
 	}
 
+	minioClient, err := minio.New(cfg.minIOCfg.Endpoint, &minio.Options{
+		Creds:  credentials.NewStaticV4(cfg.minIOCfg.AccessKeyID, cfg.minIOCfg.SecretAccessKey, ""),
+		Secure: cfg.minIOCfg.UseSSL,
+	})
+	if err != nil {
+		logger.Fatal("failed to initialize MinIO client:", err)
+	} else {
+		logger.Info("MinIO client initialized")
+	}
+
+	minioService := minioService.NewService(minioClient, cfg.minIOCfg.BucketName)
+
 	app := &application{
 		config:       cfg,
 		store:        store,
@@ -137,6 +159,7 @@ func startApp() {
 		logger:       logger,
 		kafkaWriter:  kafkaWriter,
 		httpClient:   httpClient,
+		minioService: minioService,
 	}
 
 	mux := app.mount()

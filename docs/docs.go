@@ -35,6 +35,48 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/bank": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Get a bank",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "bank"
+                ],
+                "summary": "Get bank",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.BankActive"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/bank-account": {
             "get": {
                 "security": [
@@ -75,7 +117,7 @@ const docTemplate = `{
                     {
                         "type": "integer",
                         "description": "Page size",
-                        "name": "pageSize",
+                        "name": "size",
                         "in": "query"
                     }
                 ],
@@ -185,7 +227,7 @@ const docTemplate = `{
                     {
                         "type": "integer",
                         "description": "Page size",
-                        "name": "pageSize",
+                        "name": "size",
                         "in": "query"
                     }
                 ],
@@ -290,6 +332,95 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/cms/bank": {
+            "get": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Get a bank by admin",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Get bank by admin",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Keyword to filter by",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page number",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size",
+                        "name": "size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/store.Bank"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Create a new bank using form data with 2 fields: dataBank (JSON string containing bank information) and iconFile (Bank icon file - optional). Example dataBank JSON: {\"name\":\"Vietcombank\",\"code\":\"VCB\",\"swiftCode\":\"BFTVVNVX\",\"status\":\"ACTIVE\"}",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Create new bank",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "JSON string containing bank information",
+                        "name": "dataBank",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Bank icon file (optional)",
+                        "name": "iconFile",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/main.BankResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/cms/bank-account": {
             "get": {
                 "security": [
@@ -330,7 +461,7 @@ const docTemplate = `{
                     {
                         "type": "integer",
                         "description": "Page size",
-                        "name": "pageSize",
+                        "name": "size",
                         "in": "query"
                     }
                 ],
@@ -425,9 +556,154 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/v1/cms/bank/{id}": {
+            "put": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Update an existing bank using form data with 2 fields: dataBank (JSON string containing bank information) and iconFile (Bank icon file - optional). Example dataBank JSON: {\"name\":\"Updated Name\",\"code\":\"VCB\",\"swiftCode\":\"NEWSWIFT\",\"status\":\"ACTIVE\"}",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Update bank",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bank ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "JSON string containing bank information",
+                        "name": "dataBank",
+                        "in": "formData",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Bank icon file (optional)",
+                        "name": "iconFile",
+                        "in": "formData"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/main.BankResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Delete an existing bank by ID and its associated image file",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Delete bank",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bank ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/cms/bank/{id}/status": {
+            "patch": {
+                "security": [
+                    {
+                        "UserIDHeader": []
+                    }
+                ],
+                "description": "Toggle the status of an existing bank (ACTIVE -\u003e INACTIVE, INACTIVE -\u003e ACTIVE)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "cms"
+                ],
+                "summary": "Toggle bank status",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bank ID (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/main.BankResponse"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
+        "main.BankResponse": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "imageUrl": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "integer"
+                },
+                "swiftCode": {
+                    "type": "string"
+                }
+            }
+        },
         "main.CreateAdminBankBlacklistRequest": {
             "type": "object",
             "required": [
@@ -543,6 +819,47 @@ const docTemplate = `{
                 }
             }
         },
+        "store.Bank": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "created_by": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "hotline": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "image_url": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "integer"
+                },
+                "swift_code": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                },
+                "updated_by": {
+                    "type": "string"
+                }
+            }
+        },
         "store.BankAccountBlacklist": {
             "type": "object",
             "properties": {
@@ -637,6 +954,9 @@ const docTemplate = `{
                 "classification": {
                     "type": "string"
                 },
+                "country_code": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -645,6 +965,35 @@ const docTemplate = `{
                 },
                 "verified": {
                     "type": "boolean"
+                }
+            }
+        },
+        "store.BankActive": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "hotline": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "imageUrl": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "integer"
+                },
+                "swiftCode": {
+                    "type": "string"
                 }
             }
         },

@@ -23,10 +23,12 @@ type Storage struct {
 		Delete(ctx context.Context, userID uuid.UUID) error
 	}
 	Banks interface {
+		GetListActive(ctx context.Context, pg PaginatedQuery) ([]BankActive, Metadata, error)
+
 		Create(ctx context.Context, req *BankCreateRequest) (*Bank, error)
 		GetByID(ctx context.Context, id uuid.UUID) (*Bank, error)
 		GetByCode(ctx context.Context, code string) (*Bank, error)
-		GetList(ctx context.Context, status *int, pg PaginatedQuery) ([]Bank, Metadata, error)
+		GetList(ctx context.Context, keyword *string, pg PaginatedQuery) ([]Bank, Metadata, error)
 		Update(ctx context.Context, id uuid.UUID, req *BankUpdateRequest) (*Bank, error)
 		Delete(ctx context.Context, id uuid.UUID) error
 		Exists(ctx context.Context, code string) (bool, error)
