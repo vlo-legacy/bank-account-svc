@@ -27,20 +27,22 @@ type BankFormDataRequest struct {
 
 // BankRequest represents the parsed bank data from JSON
 type BankRequest struct {
-	Name      string  `json:"name" validate:"required,max=255"`
-	Code      string  `json:"code" validate:"required,max=10"`
-	SwiftCode *string `json:"swiftCode,omitempty" validate:"omitempty,max=11"`
-	Status    string  `json:"status" validate:"required,oneof=ACTIVE INACTIVE"`
+	Name        string  `json:"name" validate:"required,max=255"`
+	Code        string  `json:"code" validate:"required,max=10"`
+	SwiftCode   *string `json:"swiftCode,omitempty" validate:"omitempty,max=11"`
+	Status      string  `json:"status" validate:"required,oneof=ACTIVE INACTIVE"`
+	Description *string `json:"description,omitempty" validate:"omitempty,max=1000"`
 }
 
 // BankResponse represents the response structure for bank operations
 type BankResponse struct {
-	ID        uuid.UUID `json:"id"`
-	Name      string    `json:"name"`
-	Code      string    `json:"code"`
-	SwiftCode *string   `json:"swiftCode,omitempty"`
-	ImageURL  *string   `json:"imageUrl,omitempty"`
-	Status    int       `json:"status"`
+	ID          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	Code        string    `json:"code"`
+	SwiftCode   *string   `json:"swiftCode,omitempty"`
+	ImageURL    *string   `json:"imageUrl,omitempty"`
+	Description *string   `json:"description,omitempty"`
+	Status      int       `json:"status"`
 }
 
 // CreateAdminBankBlacklistRequest represents the request structure for CMS admin to create bank blacklist
@@ -360,12 +362,13 @@ func (app *application) createBankCmsHandler(w http.ResponseWriter, r *http.Requ
 
 	// Create bank in database
 	createReq := &store.BankCreateRequest{
-		Name:      bankRequest.Name,
-		Code:      bankRequest.Code,
-		SwiftCode: bankRequest.SwiftCode,
-		ImageURL:  imageURL,
-		Status:    status,
-		CreatedBy: &adminID,
+		Name:        bankRequest.Name,
+		Code:        bankRequest.Code,
+		SwiftCode:   bankRequest.SwiftCode,
+		ImageURL:    imageURL,
+		Status:      status,
+		CreatedBy:   &adminID,
+		Description: bankRequest.Description,
 	}
 
 	bank, err := app.store.Banks.Create(ctx, createReq)
@@ -525,11 +528,12 @@ func (app *application) updateBankCmsHandler(w http.ResponseWriter, r *http.Requ
 
 	// Prepare update request
 	updateReq := &store.BankUpdateRequest{
-		Name:      &bankRequest.Name,
-		Code:      &bankRequest.Code,
-		SwiftCode: bankRequest.SwiftCode,
-		Status:    &status,
-		UpdatedBy: &adminID,
+		Name:        &bankRequest.Name,
+		Code:        &bankRequest.Code,
+		SwiftCode:   bankRequest.SwiftCode,
+		Status:      &status,
+		UpdatedBy:   &adminID,
+		Description: bankRequest.Description,
 	}
 
 	// Only update image URL if a new file was uploaded
@@ -721,11 +725,12 @@ func convertBankToResponse(bank *store.Bank) *BankResponse {
 	}
 
 	return &BankResponse{
-		ID:        bank.ID,
-		Name:      bank.Name,
-		Code:      bank.Code,
-		SwiftCode: bank.SwiftCode,
-		ImageURL:  bank.ImageURL,
-		Status:    status,
+		ID:          bank.ID,
+		Name:        bank.Name,
+		Code:        bank.Code,
+		SwiftCode:   bank.SwiftCode,
+		ImageURL:    bank.ImageURL,
+		Description: bank.Description,
+		Status:      status,
 	}
 }

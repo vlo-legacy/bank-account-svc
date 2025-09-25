@@ -3,6 +3,8 @@ definitions:
     properties:
       code:
         type: string
+      description:
+        type: string
       id:
         type: string
       imageUrl:
@@ -107,6 +109,8 @@ definitions:
       created_at:
         type: string
       created_by:
+        type: string
+      description:
         type: string
       hotline:
         type: string
@@ -584,7 +588,7 @@ paths:
     delete:
       consumes:
       - application/json
-      description: Delete an existing bank by ID
+      description: Delete an existing bank by ID and its associated image file
       parameters:
       - description: Bank ID (UUID)
         in: path

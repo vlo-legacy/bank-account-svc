@@ -11,17 +11,18 @@ import (
 )
 
 type Bank struct {
-	ID        uuid.UUID  `json:"id"`
-	Name      string     `json:"name"`
-	Code      string     `json:"code"`
-	SwiftCode *string    `json:"swift_code,omitempty"`
-	Hotline   *string    `json:"hotline,omitempty"`
-	ImageURL  *string    `json:"image_url,omitempty"`
-	Status    int        `json:"status"`
-	CreatedAt time.Time  `json:"created_at"`
-	UpdatedAt time.Time  `json:"updated_at"`
-	CreatedBy *uuid.UUID `json:"created_by,omitempty"`
-	UpdatedBy *uuid.UUID `json:"updated_by,omitempty"`
+	ID          uuid.UUID  `json:"id"`
+	Name        string     `json:"name"`
+	Code        string     `json:"code"`
+	SwiftCode   *string    `json:"swift_code,omitempty"`
+	Hotline     *string    `json:"hotline,omitempty"`
+	ImageURL    *string    `json:"image_url,omitempty"`
+	Status      int        `json:"status"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+	CreatedBy   *uuid.UUID `json:"created_by,omitempty"`
+	UpdatedBy   *uuid.UUID `json:"updated_by,omitempty"`
+	Description *string    `json:"description,omitempty"`
 }
 
 type BankActive struct {
@@ -36,23 +37,25 @@ type BankActive struct {
 }
 
 type BankCreateRequest struct {
-	Name      string     `json:"name" validate:"required,max=255"`
-	Code      string     `json:"code" validate:"required,max=10"`
-	SwiftCode *string    `json:"swift_code,omitempty" validate:"omitempty,max=11"`
-	Hotline   *string    `json:"hotline,omitempty" validate:"omitempty,max=50"`
-	ImageURL  *string    `json:"image_url,omitempty" validate:"omitempty,max=255"`
-	Status    int        `json:"status" validate:"oneof=0 1"`
-	CreatedBy *uuid.UUID `json:"created_by,omitempty"`
+	Name        string     `json:"name" validate:"required,max=255"`
+	Code        string     `json:"code" validate:"required,max=10"`
+	SwiftCode   *string    `json:"swift_code,omitempty" validate:"omitempty,max=11"`
+	Hotline     *string    `json:"hotline,omitempty" validate:"omitempty,max=50"`
+	ImageURL    *string    `json:"image_url,omitempty" validate:"omitempty,max=255"`
+	Status      int        `json:"status" validate:"oneof=0 1"`
+	CreatedBy   *uuid.UUID `json:"created_by,omitempty"`
+	Description *string    `json:"description,omitempty"`
 }
 
 type BankUpdateRequest struct {
-	Name      *string    `json:"name,omitempty" validate:"omitempty,max=255"`
-	Code      *string    `json:"code,omitempty" validate:"omitempty,max=10"`
-	SwiftCode *string    `json:"swift_code,omitempty" validate:"omitempty,max=11"`
-	Hotline   *string    `json:"hotline,omitempty" validate:"omitempty,max=50"`
-	ImageURL  *string    `json:"image_url,omitempty" validate:"omitempty,max=255"`
-	Status    *int       `json:"status,omitempty" validate:"omitempty,oneof=0 1"`
-	UpdatedBy *uuid.UUID `json:"updated_by,omitempty"`
+	Name        *string    `json:"name,omitempty" validate:"omitempty,max=255"`
+	Code        *string    `json:"code,omitempty" validate:"omitempty,max=10"`
+	SwiftCode   *string    `json:"swift_code,omitempty" validate:"omitempty,max=11"`
+	Hotline     *string    `json:"hotline,omitempty" validate:"omitempty,max=50"`
+	ImageURL    *string    `json:"image_url,omitempty" validate:"omitempty,max=255"`
+	Status      *int       `json:"status,omitempty" validate:"omitempty,oneof=0 1"`
+	Description *string    `json:"description,omitempty"`
+	UpdatedBy   *uuid.UUID `json:"updated_by,omitempty"`
 }
 
 type BankStore struct {
@@ -62,9 +65,9 @@ type BankStore struct {
 func (s *BankStore) Create(ctx context.Context, req *BankCreateRequest) (*Bank, error) {
 	query := `
 		INSERT INTO bank (
-			id, name, code, swift_code, hotline, image_url, status, created_by
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-		RETURNING id, name, code, swift_code, hotline, image_url, status, created_at, updated_at, created_by, updated_by
+			id, name, code, swift_code, hotline, image_url, status, created_by, description
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+		RETURNING id, name, code, swift_code, hotline, image_url, status, created_at, updated_at, created_by, updated_by, description
 	`
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
@@ -75,11 +78,11 @@ func (s *BankStore) Create(ctx context.Context, req *BankCreateRequest) (*Bank, 
 
 	err := s.db.QueryRowContext(
 		ctx, query,
-		id, req.Name, req.Code, req.SwiftCode, req.Hotline, req.ImageURL, req.Status, req.CreatedBy,
+		id, req.Name, req.Code, req.SwiftCode, req.Hotline, req.ImageURL, req.Status, req.CreatedBy, req.Description,
 	).Scan(
 		&bank.ID, &bank.Name, &bank.Code, &bank.SwiftCode, &bank.Hotline,
 		&bank.ImageURL, &bank.Status, &bank.CreatedAt, &bank.UpdatedAt,
-		&bank.CreatedBy, &bank.UpdatedBy,
+		&bank.CreatedBy, &bank.UpdatedBy, &bank.Description,
 	)
 
 	if err != nil {
@@ -166,7 +169,7 @@ func (s *BankStore) GetList(ctx context.Context, keyword *string, pg PaginatedQu
 	query := fmt.Sprintf(`
 		SELECT 
 			COUNT(*) OVER(),
-			id, name, code, swift_code, hotline, image_url, status, created_at, updated_at, created_by, updated_by
+			id, name, code, swift_code, hotline, image_url, status, created_at, updated_at, created_by, updated_by, description
 		FROM bank
 		%s
 		ORDER BY name ASC
@@ -191,7 +194,7 @@ func (s *BankStore) GetList(ctx context.Context, keyword *string, pg PaginatedQu
 			&totalRecords,
 			&bank.ID, &bank.Name, &bank.Code, &bank.SwiftCode, &bank.Hotline,
 			&bank.ImageURL, &bank.Status, &bank.CreatedAt, &bank.UpdatedAt,
-			&bank.CreatedBy, &bank.UpdatedBy,
+			&bank.CreatedBy, &bank.UpdatedBy, &bank.Description,
 		)
 		if err != nil {
 			return nil, Metadata{}, fmt.Errorf("scan bank: %w", err)
@@ -296,6 +299,12 @@ func (s *BankStore) Update(ctx context.Context, id uuid.UUID, req *BankUpdateReq
 		argIndex++
 	}
 
+	if req.Description != nil {
+		setParts = append(setParts, fmt.Sprintf("description = $%d", argIndex))
+		args = append(args, *req.Description)
+		argIndex++
+	}
+
 	if len(setParts) == 0 {
 		return s.GetByID(ctx, id)
 	}
@@ -306,7 +315,7 @@ func (s *BankStore) Update(ctx context.Context, id uuid.UUID, req *BankUpdateReq
 		UPDATE bank
 		SET %s
 		WHERE id = $%d
-		RETURNING id, name, code, swift_code, hotline, image_url, status, created_at, updated_at, created_by, updated_by
+		RETURNING id, name, code, swift_code, hotline, image_url, status, created_at, updated_at, created_by, updated_by, description
 	`, strings.Join(setParts, ", "), argIndex)
 
 	args = append(args, id)
@@ -318,7 +327,7 @@ func (s *BankStore) Update(ctx context.Context, id uuid.UUID, req *BankUpdateReq
 	err := s.db.QueryRowContext(ctx, query, args...).Scan(
 		&bank.ID, &bank.Name, &bank.Code, &bank.SwiftCode, &bank.Hotline,
 		&bank.ImageURL, &bank.Status, &bank.CreatedAt, &bank.UpdatedAt,
-		&bank.CreatedBy, &bank.UpdatedBy,
+		&bank.CreatedBy, &bank.UpdatedBy, &bank.Description,
 	)
 
 	if err != nil {
