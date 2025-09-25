@@ -146,6 +146,8 @@ func startApp() {
 	})
 	if err != nil {
 		logger.Fatal("failed to initialize MinIO client:", err)
+	} else {
+		logger.Info("MinIO client initialized")
 	}
 
 	minioService := minioService.NewService(minioClient, cfg.minIOCfg.BucketName)
