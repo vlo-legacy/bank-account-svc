@@ -568,7 +568,7 @@ func (app *application) updateBankCmsHandler(w http.ResponseWriter, r *http.Requ
 // deleteBankCmsHandler godoc
 //
 //	@Summary		Delete bank
-//	@Description	Delete an existing bank by ID
+//	@Description	Delete an existing bank by ID and its associated image file
 //	@Tags			cms
 //	@Accept			json
 //	@Produce		json
@@ -593,8 +593,8 @@ func (app *application) deleteBankCmsHandler(w http.ResponseWriter, r *http.Requ
 	ctx := r.Context()
 	app.logger.Infow("Request DELETE /v1/cms/bank/{id}", "id", bankID)
 
-	// Check if bank exists
-	_, err = app.store.Banks.GetByID(ctx, bankID)
+	// Get bank details to check if it has an image
+	bank, err := app.store.Banks.GetByID(ctx, bankID)
 	if err != nil {
 		if err == store.ErrNotFound {
 			app.notFoundResponse(w, r, errors.New("bank not found"))
@@ -603,6 +603,19 @@ func (app *application) deleteBankCmsHandler(w http.ResponseWriter, r *http.Requ
 		app.logger.Errorw("Error getting bank", "error", err)
 		app.internalServerError(w, r, err)
 		return
+	}
+
+	// Delete bank image from MinIO if exists
+	if bank.ImageURL != nil && *bank.ImageURL != "" {
+		app.logger.Infow("Deleting bank image from MinIO", "id", bankID, "imageURL", *bank.ImageURL)
+
+		if err := app.minioService.DeleteFile(ctx, *bank.ImageURL); err != nil {
+			// Log error but continue with bank deletion
+			// We don't want to fail bank deletion if image deletion fails
+			app.logger.Warnw("Failed to delete bank image from MinIO", "id", bankID, "imageURL", *bank.ImageURL, "error", err)
+		} else {
+			app.logger.Infow("Bank image deleted successfully from MinIO", "id", bankID, "imageURL", *bank.ImageURL)
+		}
 	}
 
 	// Delete bank from database
