@@ -265,11 +265,11 @@ func (app *application) createBankAccountBlacklistSimpleHandler(w http.ResponseW
 //	@Tags			bank-account
 //	@Accept			json
 //	@Produce		json
-//	@Param			keyword		query		string	false	"Keyword to filter by"
-//	@Param			status		query		int		false	"Status to filter by (0 or 1)"
-//	@Param			page		query		int		false	"Page number"
-//	@Param			pageSize	query		int		false	"Page size"
-//	@Success		200			{object}	store.BankAccountBlacklist
+//	@Param			keyword	query		string	false	"Keyword to filter by"
+//	@Param			status	query		int		false	"Status to filter by (0 or 1)"
+//	@Param			page	query		int		false	"Page number"
+//	@Param			size	query		int		false	"Page size"
+//	@Success		200		{object}	store.BankAccountBlacklist
 //	@Security		UserIDHeader
 //	@Router			/v1/bank-account [get]
 func (app *application) getBankAccountBlacklistHandler(w http.ResponseWriter, r *http.Request) {
@@ -402,7 +402,7 @@ func (app *application) getCountHandler(w http.ResponseWriter, r *http.Request) 
 //	@Param			bankId			query		string	false	"Bank ID (UUID)"
 //	@Param			bankCode		query		string	false	"Bank Code"
 //	@Param			page			query		int		false	"Page number"
-//	@Param			pageSize		query		int		false	"Page size"
+//	@Param			size			query		int		false	"Page size"
 //	@Success		200				{object}	[]store.ReportByAccount
 //	@Security		UserIDHeader
 //	@Router			/v1/bank-account/reports [get]

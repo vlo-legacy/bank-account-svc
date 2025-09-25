@@ -12,5 +12,5 @@ func GetFileURL(filePath string) string {
 	}
 
 	fileServerURL := env.GetString("FILE_SERVER_URL", "https://api6-vlo.osdev.cloud/v1/file")
-	return fmt.Sprintf("%s/%s", fileServerURL, filePath)
+	return fmt.Sprintf("%s%s", fileServerURL, filePath)
 }

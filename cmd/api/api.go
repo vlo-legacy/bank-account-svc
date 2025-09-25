@@ -14,6 +14,7 @@ import (
 	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/docs"
 	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/consts"
 	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/env"
+	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/minio"
 	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/store"
 
 	"github.com/go-chi/chi/v5"
@@ -35,6 +36,7 @@ type application struct {
 	redisCluster *redis.ClusterClient
 	kafkaWriter  *kafka.Writer
 	httpClient   *http.Client
+	minioService *minio.Service
 }
 
 type config struct {
@@ -45,6 +47,7 @@ type config struct {
 	redisCfg   redisConfig
 	kafkaCfg   kafkaConfig
 	fileSvcCfg fileSvcConfig
+	minIOCfg   minIOConfig
 }
 
 type redisConfig struct {
@@ -69,6 +72,14 @@ type kafkaConfig struct {
 type fileSvcConfig struct {
 	baseURL string
 	timeout time.Duration
+}
+
+type minIOConfig struct {
+	BucketName      string
+	Endpoint        string
+	AccessKeyID     string
+	SecretAccessKey string
+	UseSSL          bool
 }
 
 func (cf *config) getAddr() string {
@@ -106,6 +117,10 @@ func (app *application) mount() http.Handler {
 
 	r.Get("/health", app.healthCheckHandler)
 
+	r.Route("/v1/bank", func(r chi.Router) {
+		r.Get("/", app.getBankHandler)
+	})
+
 	r.Route("/v1", func(r chi.Router) {
 		r.Use(app.UserContextMiddleware)
 
@@ -125,6 +140,14 @@ func (app *application) mount() http.Handler {
 
 				r.Post("/create", app.WithActionLog("createAdminBankBlacklist")(app.createAdminBankBlacklistHandler))
 				r.Post("/update-label/{id}", app.WithActionLog("updateLabelAdminBankBlacklist")(app.updateLabelAdminBankBlacklistHandler))
+			})
+
+			r.Route("/bank", func(r chi.Router) {
+				r.Get("/", app.getBankCmsHandler)
+				r.Post("/", app.WithActionLog("createBankCms")(app.createBankCmsHandler))
+				r.Put("/{id}", app.WithActionLog("updateBankCms")(app.updateBankCmsHandler))
+				r.Delete("/{id}", app.WithActionLog("deleteBankCms")(app.deleteBankCmsHandler))
+				r.Patch("/{id}/status", app.WithActionLog("updateBankStatusCms")(app.updateBankStatusCmsHandler))
 			})
 		})
 	})

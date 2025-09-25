@@ -1,4 +1,19 @@
 definitions:
+  main.BankResponse:
+    properties:
+      code:
+        type: string
+      id:
+        type: string
+      imageUrl:
+        type: string
+      name:
+        type: string
+      status:
+        type: integer
+      swiftCode:
+        type: string
+    type: object
   main.CreateAdminBankBlacklistRequest:
     properties:
       account_name:
@@ -85,6 +100,31 @@ definitions:
     required:
     - label
     type: object
+  store.Bank:
+    properties:
+      code:
+        type: string
+      created_at:
+        type: string
+      created_by:
+        type: string
+      hotline:
+        type: string
+      id:
+        type: string
+      image_url:
+        type: string
+      name:
+        type: string
+      status:
+        type: integer
+      swift_code:
+        type: string
+      updated_at:
+        type: string
+      updated_by:
+        type: string
+    type: object
   store.BankAccountBlacklist:
     properties:
       account_name:
@@ -147,12 +187,33 @@ definitions:
         type: string
       classification:
         type: string
+      country_code:
+        type: string
       created_at:
         type: string
       id:
         type: string
       verified:
         type: boolean
+    type: object
+  store.BankActive:
+    properties:
+      code:
+        type: string
+      description:
+        type: string
+      hotline:
+        type: string
+      id:
+        type: string
+      imageUrl:
+        type: string
+      name:
+        type: string
+      status:
+        type: integer
+      swiftCode:
+        type: string
     type: object
   store.ReportByAccount:
     properties:
@@ -188,6 +249,32 @@ paths:
       summary: Healthcheck
       tags:
       - ops
+  /v1/bank:
+    get:
+      consumes:
+      - application/json
+      description: Get a bank
+      parameters:
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.BankActive'
+      security:
+      - UserIDHeader: []
+      summary: Get bank
+      tags:
+      - bank
   /v1/bank-account:
     get:
       consumes:
@@ -208,7 +295,7 @@ paths:
         type: integer
       - description: Page size
         in: query
-        name: pageSize
+        name: size
         type: integer
       produces:
       - application/json
@@ -309,7 +396,7 @@ paths:
         type: integer
       - description: Page size
         in: query
-        name: pageSize
+        name: size
         type: integer
       produces:
       - application/json
@@ -349,6 +436,64 @@ paths:
       summary: Create bank account blacklist (simplified)
       tags:
       - bank-account
+  /v1/cms/bank:
+    get:
+      consumes:
+      - application/json
+      description: Get a bank by admin
+      parameters:
+      - description: Keyword to filter by
+        in: query
+        name: keyword
+        type: string
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/store.Bank'
+      security:
+      - UserIDHeader: []
+      summary: Get bank by admin
+      tags:
+      - cms
+    post:
+      consumes:
+      - multipart/form-data
+      description: 'Create a new bank using form data with 2 fields: dataBank (JSON
+        string containing bank information) and iconFile (Bank icon file - optional).
+        Example dataBank JSON: {"name":"Vietcombank","code":"VCB","swiftCode":"BFTVVNVX","status":"ACTIVE"}'
+      parameters:
+      - description: JSON string containing bank information
+        in: formData
+        name: dataBank
+        required: true
+        type: string
+      - description: Bank icon file (optional)
+        in: formData
+        name: iconFile
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/main.BankResponse'
+      security:
+      - UserIDHeader: []
+      summary: Create new bank
+      tags:
+      - cms
   /v1/cms/bank-account:
     get:
       consumes:
@@ -369,7 +514,7 @@ paths:
         type: integer
       - description: Page size
         in: query
-        name: pageSize
+        name: size
         type: integer
       produces:
       - application/json
@@ -433,6 +578,84 @@ paths:
       security:
       - UserIDHeader: []
       summary: Update label of bank account blacklist by admin
+      tags:
+      - cms
+  /v1/cms/bank/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete an existing bank by ID
+      parameters:
+      - description: Bank ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+      security:
+      - UserIDHeader: []
+      summary: Delete bank
+      tags:
+      - cms
+    put:
+      consumes:
+      - multipart/form-data
+      description: 'Update an existing bank using form data with 2 fields: dataBank
+        (JSON string containing bank information) and iconFile (Bank icon file - optional).
+        Example dataBank JSON: {"name":"Updated Name","code":"VCB","swiftCode":"NEWSWIFT","status":"ACTIVE"}'
+      parameters:
+      - description: Bank ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: JSON string containing bank information
+        in: formData
+        name: dataBank
+        required: true
+        type: string
+      - description: Bank icon file (optional)
+        in: formData
+        name: iconFile
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.BankResponse'
+      security:
+      - UserIDHeader: []
+      summary: Update bank
+      tags:
+      - cms
+  /v1/cms/bank/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      description: Toggle the status of an existing bank (ACTIVE -> INACTIVE, INACTIVE
+        -> ACTIVE)
+      parameters:
+      - description: Bank ID (UUID)
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/main.BankResponse'
+      security:
+      - UserIDHeader: []
+      summary: Toggle bank status
       tags:
       - cms
 securityDefinitions:

@@ -7,14 +7,14 @@ import (
 )
 
 type PaginatedQuery struct {
-	PageSize int `json:"pageSize" validate:"gte=0,lte=100"` // temporary fix to start at page 0
+	PageSize int `json:"size" validate:"gte=0,lte=100"` // temporary fix to start at page 0
 	Page     int `json:"page" validate:"gte=1,lte=10000000"`
 }
 
 func (pq PaginatedQuery) Parse(r *http.Request) (PaginatedQuery, error) {
 	qs := r.URL.Query()
 
-	pageSize := qs.Get("pageSize")
+	pageSize := qs.Get("size")
 	if pageSize != "" {
 		l, err := strconv.Atoi(pageSize)
 		if err != nil {

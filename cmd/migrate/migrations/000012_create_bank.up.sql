@@ -5,13 +5,16 @@ CREATE TABLE IF NOT EXISTS bank (
   code VARCHAR(10) NOT NULL UNIQUE,
   swift_code VARCHAR(11),
   hotline VARCHAR(50),
-  image_url VARCHAR(255),
-  status SMALLINT NOT NULL DEFAULT 1 CHECK (status IN (0, 1)),
+  image_url TEXT,
+  status SMALLINT NOT NULL DEFAULT 1 CHECK (status IN (0, 1, 2)),
+  description TEXT,
   created_at TIMESTAMPTZ(6) NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ(6) NOT NULL DEFAULT NOW(),
   created_by UUID,
   updated_by UUID
 );
+
+COMMENT ON COLUMN bank.status IS '0: inactive, 1: active, 2: deleted';
 
 -- Create indexes for bank table
 CREATE INDEX IF NOT EXISTS idx_bank_status ON bank(status);

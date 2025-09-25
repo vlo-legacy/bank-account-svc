@@ -24,6 +24,17 @@ type Bank struct {
 	UpdatedBy *uuid.UUID `json:"updated_by,omitempty"`
 }
 
+type BankActive struct {
+	ID          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	Code        string    `json:"code"`
+	SwiftCode   *string   `json:"swiftCode,omitempty"`
+	ImageURL    *string   `json:"imageUrl,omitempty"`
+	Hotline     *string   `json:"hotline,omitempty"`
+	Description *string   `json:"description,omitempty"`
+	Status      int       `json:"status"`
+}
+
 type BankCreateRequest struct {
 	Name      string     `json:"name" validate:"required,max=255"`
 	Code      string     `json:"code" validate:"required,max=10"`
@@ -135,21 +146,22 @@ func (s *BankStore) GetByCode(ctx context.Context, code string) (*Bank, error) {
 	return &bank, nil
 }
 
-func (s *BankStore) GetList(ctx context.Context, status *int, pg PaginatedQuery) ([]Bank, Metadata, error) {
+func (s *BankStore) GetList(ctx context.Context, keyword *string, pg PaginatedQuery) ([]Bank, Metadata, error) {
 	conditions := []string{}
-	args := []interface{}{}
-	argIndex := 1
 
-	if status != nil {
-		conditions = append(conditions, fmt.Sprintf("status = $%d", argIndex))
-		args = append(args, *status)
-		argIndex++
+	if len(*keyword) > 0 {
+		conditions = append(conditions,
+			fmt.Sprintf("lower(name) LIKE '%%%s%%'", strings.ToLower(*keyword)),
+			fmt.Sprintf("lower(code) LIKE '%%%s%%'", strings.ToLower(*keyword)),
+		)
 	}
 
 	whereClause := ""
 	if len(conditions) > 0 {
-		whereClause = "WHERE " + strings.Join(conditions, " AND ")
+		whereClause = "WHERE " + strings.Join(conditions, " OR ")
 	}
+
+	fmt.Println(whereClause)
 
 	query := fmt.Sprintf(`
 		SELECT 
@@ -158,15 +170,13 @@ func (s *BankStore) GetList(ctx context.Context, status *int, pg PaginatedQuery)
 		FROM bank
 		%s
 		ORDER BY name ASC
-		LIMIT $%d OFFSET $%d
-	`, whereClause, argIndex, argIndex+1)
-
-	args = append(args, pg.limit(), pg.offset())
+		LIMIT $1 OFFSET $2
+	`, whereClause)
 
 	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
 	defer cancel()
 
-	rows, err := s.db.QueryContext(ctx, query, args...)
+	rows, err := s.db.QueryContext(ctx, query, pg.limit(), pg.offset())
 	if err != nil {
 		return nil, Metadata{}, fmt.Errorf("query banks: %w", err)
 	}
@@ -186,11 +196,53 @@ func (s *BankStore) GetList(ctx context.Context, status *int, pg PaginatedQuery)
 		if err != nil {
 			return nil, Metadata{}, fmt.Errorf("scan bank: %w", err)
 		}
+		if bank.ImageURL != nil {
+			bankImageURL := GetFileURL(*bank.ImageURL)
+			bank.ImageURL = &bankImageURL
+		}
 		banks = append(banks, bank)
 	}
 
 	if err := rows.Err(); err != nil {
 		return nil, Metadata{}, fmt.Errorf("rows error: %w", err)
+	}
+
+	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
+	return banks, metadata, nil
+}
+
+func (s *BankStore) GetListActive(ctx context.Context, pg PaginatedQuery) ([]BankActive, Metadata, error) {
+	query := `
+		SELECT COUNT(*) OVER(), id, name, code, swift_code, image_url, hotline, description, status
+		FROM bank
+		WHERE status = 1
+		ORDER BY code ASC
+		LIMIT $1 OFFSET $2
+	`
+
+	ctx, cancel := context.WithTimeout(ctx, QueryTimeoutDuration)
+	defer cancel()
+
+	rows, err := s.db.QueryContext(ctx, query, pg.limit(), pg.offset())
+	if err != nil {
+		return nil, Metadata{}, fmt.Errorf("get list active banks: %w", err)
+	}
+	defer rows.Close()
+
+	var totalRecords int
+	var banks []BankActive
+
+	for rows.Next() {
+		var bank BankActive
+		err := rows.Scan(&totalRecords, &bank.ID, &bank.Name, &bank.Code, &bank.SwiftCode, &bank.ImageURL, &bank.Hotline, &bank.Description, &bank.Status)
+		if err != nil {
+			return nil, Metadata{}, fmt.Errorf("scan bank: %w", err)
+		}
+		if bank.ImageURL != nil {
+			bankImageURL := GetFileURL(*bank.ImageURL)
+			bank.ImageURL = &bankImageURL
+		}
+		banks = append(banks, bank)
 	}
 
 	metadata := calculateMetadata(totalRecords, pg.Page, pg.PageSize)
