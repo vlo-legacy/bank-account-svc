@@ -74,10 +74,10 @@ func startApp() {
 			timeout: time.Duration(env.GetInt("FILE_SVC_TIMEOUT_SECONDS", 30)) * time.Second,
 		},
 		minIOCfg: minIOConfig{
-			BucketName:      env.GetString("MINIO_BUCKET_NAME", "vlo"),
-			Endpoint:        env.GetString("MINIO_ENDPOINT", "localhost:9000"),
-			AccessKeyID:     env.GetString("MINIO_ACCESS_KEY", "minioadmin"),
-			SecretAccessKey: env.GetString("MINIO_SECRET_KEY", "minioadmin"),
+			BucketName:      env.GetString("MINIO_BUCKETNAME", "vlo"),
+			Endpoint:        env.GetString("MINIO_URL", "localhost:9000"),
+			AccessKeyID:     env.GetString("MINIO_ACCESSKEY", "minioadmin"),
+			SecretAccessKey: env.GetString("MINIO_SECRETKEY", "minioadmin"),
 			UseSSL:          env.GetBool("MINIO_USE_SSL", false),
 		},
 	}
