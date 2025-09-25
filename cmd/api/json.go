@@ -56,7 +56,7 @@ func (app *application) jsonResponse(w http.ResponseWriter, status int, data any
 		Data: contentEnvelope{
 			Content: data,
 		},
-		Code:    0,
+		Code:    status,
 		Message: "Success",
 		Success: true,
 	}
@@ -92,7 +92,7 @@ func (app *application) jsonResponseWithMetadata(w http.ResponseWriter, status i
 			Size:       metadata.PageSize,
 			TotalPages: metadata.LastPage,
 		},
-		Code:    0,
+		Code:    status,
 		Message: "Success",
 		Success: true,
 	}

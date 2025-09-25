@@ -21,3 +21,9 @@ export DB_MAX_LIFETIME=3600000ms
 export QUERY_TIMEOUT_DURATION=10000ms
 
 export FILE_SERVER_URL=https://api6-vlo.osdev.cloud/v1/file?filePath=
+
+MINIO_ENDPOINT=localhost:9000
+MINIO_ACCESS_KEY=minioadmin
+MINIO_SECRET_KEY=minioadmin
+MINIO_BUCKET_NAME=vlo
+MINIO_USE_SSL=false
