@@ -612,7 +612,7 @@ const docTemplate = `{
                         "UserIDHeader": []
                     }
                 ],
-                "description": "Delete an existing bank by ID",
+                "description": "Delete an existing bank by ID and its associated image file",
                 "consumes": [
                     "application/json"
                 ],
@@ -682,6 +682,9 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "code": {
+                    "type": "string"
+                },
+                "description": {
                     "type": "string"
                 },
                 "id": {
@@ -826,6 +829,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "created_by": {
+                    "type": "string"
+                },
+                "description": {
                     "type": "string"
                 },
                 "hotline": {

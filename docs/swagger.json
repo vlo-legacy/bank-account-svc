@@ -602,7 +602,7 @@
                         "UserIDHeader": []
                     }
                 ],
-                "description": "Delete an existing bank by ID",
+                "description": "Delete an existing bank by ID and its associated image file",
                 "consumes": [
                     "application/json"
                 ],
@@ -672,6 +672,9 @@
             "type": "object",
             "properties": {
                 "code": {
+                    "type": "string"
+                },
+                "description": {
                     "type": "string"
                 },
                 "id": {
@@ -816,6 +819,9 @@
                     "type": "string"
                 },
                 "created_by": {
+                    "type": "string"
+                },
+                "description": {
                     "type": "string"
                 },
                 "hotline": {
