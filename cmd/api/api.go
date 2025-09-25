@@ -117,7 +117,7 @@ func (app *application) mount() http.Handler {
 
 	r.Get("/health", app.healthCheckHandler)
 
-	r.Route("/v1/bank", func(r chi.Router) {
+	r.Route("/v1/banks", func(r chi.Router) {
 		r.Get("/", app.getBankHandler)
 	})
 
