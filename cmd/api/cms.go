@@ -30,7 +30,7 @@ type BankRequest struct {
 	Name        string  `json:"name" validate:"required,max=255"`
 	Code        string  `json:"code" validate:"required,max=10"`
 	SwiftCode   *string `json:"swiftCode,omitempty" validate:"omitempty,max=11"`
-	Status      string  `json:"status" validate:"required,oneof=ACTIVE INACTIVE"`
+	Status      *int    `json:"status" validate:"required,oneof=0 1"`
 	Description *string `json:"description,omitempty" validate:"omitempty,max=1000"`
 }
 
@@ -277,7 +277,7 @@ func (app *application) getBankCmsHandler(w http.ResponseWriter, r *http.Request
 // createBankCmsHandler godoc
 //
 //	@Summary		Create new bank
-//	@Description	Create a new bank using form data with 2 fields: dataBank (JSON string containing bank information) and iconFile (Bank icon file - optional). Example dataBank JSON: {"name":"Vietcombank","code":"VCB","swiftCode":"BFTVVNVX","status":"ACTIVE"}
+//	@Description	Create a new bank using form data with 2 fields: dataBank (JSON string containing bank information) and iconFile (Bank icon file - optional). Example dataBank JSON: {"name":"Vietcombank","code":"VCB","swiftCode":"BFTVVNVX","status":1}
 //	@Tags			cms
 //	@Accept			multipart/form-data
 //	@Produce		json
@@ -354,19 +354,13 @@ func (app *application) createBankCmsHandler(w http.ResponseWriter, r *http.Requ
 		imageURL = &filePath
 	}
 
-	// Convert status string to int (ACTIVE=1, INACTIVE=0)
-	status := 0
-	if strings.ToUpper(bankRequest.Status) == "ACTIVE" {
-		status = 1
-	}
-
 	// Create bank in database
 	createReq := &store.BankCreateRequest{
 		Name:        bankRequest.Name,
 		Code:        bankRequest.Code,
 		SwiftCode:   bankRequest.SwiftCode,
 		ImageURL:    imageURL,
-		Status:      status,
+		Status:      *bankRequest.Status,
 		CreatedBy:   &adminID,
 		Description: bankRequest.Description,
 	}
@@ -416,7 +410,7 @@ func parseAndValidateBankRequest(formData BankFormDataRequest) (*BankRequest, er
 // updateBankCmsHandler godoc
 //
 //	@Summary		Update bank
-//	@Description	Update an existing bank using form data with 2 fields: dataBank (JSON string containing bank information) and iconFile (Bank icon file - optional). Example dataBank JSON: {"name":"Updated Name","code":"VCB","swiftCode":"NEWSWIFT","status":"ACTIVE"}
+//	@Description	Update an existing bank using form data with 2 fields: dataBank (JSON string containing bank information) and iconFile (Bank icon file - optional). Example dataBank JSON: {"name":"Updated Name","code":"VCB","swiftCode":"NEWSWIFT","status":1}
 //	@Tags			cms
 //	@Accept			multipart/form-data
 //	@Produce		json
@@ -520,18 +514,12 @@ func (app *application) updateBankCmsHandler(w http.ResponseWriter, r *http.Requ
 		imageURL = &filePath
 	}
 
-	// Convert status string to int (ACTIVE=1, INACTIVE=0)
-	status := 0
-	if strings.ToUpper(bankRequest.Status) == "ACTIVE" {
-		status = 1
-	}
-
 	// Prepare update request
 	updateReq := &store.BankUpdateRequest{
 		Name:        &bankRequest.Name,
 		Code:        &bankRequest.Code,
 		SwiftCode:   bankRequest.SwiftCode,
-		Status:      &status,
+		Status:      bankRequest.Status,
 		UpdatedBy:   &adminID,
 		Description: bankRequest.Description,
 	}
