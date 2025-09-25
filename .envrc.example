@@ -22,8 +22,8 @@ export QUERY_TIMEOUT_DURATION=10000ms
 
 export FILE_SERVER_URL=https://api6-vlo.osdev.cloud/v1/file?filePath=
 
-MINIO_ENDPOINT=192.168.24.101:9001
-MINIO_ACCESS_KEY=admin
-MINIO_SECRET_KEY=Haha12345
-MINIO_BUCKET_NAME=vlo
-MINIO_USE_SSL=false
+export MINIO_ENDPOINT=localhost:9000
+export MINIO_ACCESS_KEY=minioadmin
+export MINIO_SECRET_KEY=minioadmin
+export MINIO_BUCKET_NAME=vlo
+export MINIO_USE_SSL=false
