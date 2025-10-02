@@ -302,7 +302,7 @@ func (s *BankAccountBlacklistStore) GetByID(ctx context.Context, userId uuid.UUI
 	query := `
 		SELECT bl.id, ba.account_number, ba.account_name, ba.classification, ba.bank_id,
 		 bank.name as bank_name, bank.code as bank_code,
-		 bank.image_url as bank_image_url, bl.country_code, ba.verified, 
+		 bank.image_url as bank_image_url, ba.country_code, ba.verified, 
 		 (select sbl.id 
 		 	from bank_blacklist sbl
 			left join bank on bank.id = sbl.bank_id
