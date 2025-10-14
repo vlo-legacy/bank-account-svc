@@ -13,7 +13,6 @@ import (
 	"gitlab.osdev.cloud/f19/vlo/be/bank-account-svc/internal/store"
 
 	"github.com/golang-migrate/migrate/v4"
-	instana "github.com/instana/go-sensor"
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
 	"github.com/redis/go-redis/v9"
@@ -84,15 +83,6 @@ func startApp() {
 
 	logger := zap.Must(zap.NewProduction()).Sugar()
 	defer logger.Sync()
-
-	if cfg.env == "production" {
-		instana.InitCollector(&instana.Options{
-			Service:           "bank-account-svc",
-			EnableAutoProfile: true,
-			Tracer:            instana.TracerOptions{},
-		})
-		logger.Info("Instana collector initialized")
-	}
 
 	db, err := db.New(
 		cfg.db.dsn,

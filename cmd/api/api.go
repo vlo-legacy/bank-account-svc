@@ -20,7 +20,6 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
-	instana "github.com/instana/go-sensor"
 	"github.com/redis/go-redis/v9"
 	"github.com/segmentio/kafka-go"
 	"go.uber.org/zap"
@@ -94,10 +93,6 @@ func (app *application) mount() http.Handler {
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 
-	if app.config.env == "production" {
-		r.Use(instanaChiMiddleware)
-	}
-
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   []string{env.GetString("CORS_ALLOWED_ORIGIN", "*")},
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
@@ -162,23 +157,9 @@ func (app *application) run(mux http.Handler) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	var handler http.Handler
-
-	if app.config.env == "production" {
-		handler = instana.TracingHandlerFunc(
-			instana.NewSensor("bank-account-svc"),
-			"/",
-			func(w http.ResponseWriter, r *http.Request) {
-				mux.ServeHTTP(w, r)
-			},
-		)
-	} else {
-		handler = mux
-	}
-
 	srv := &http.Server{
 		Addr:         app.config.getAddr(),
-		Handler:      handler,
+		Handler:      mux,
 		WriteTimeout: time.Second * 30,
 		ReadTimeout:  time.Second * 10,
 		IdleTimeout:  time.Minute,
